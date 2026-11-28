@@ -149,7 +149,7 @@ async function load() {
     $("day-label").textContent = `STUDY · LECTURE ${lec.num}`;
     $("start-kicker").textContent = `STUDY MODE · LECTURE ${lec.num}: ${lec.title.toUpperCase()}`;
     document.querySelector("#start-card h1").textContent = "Fill in the key terms.";
-    document.querySelector("#start-card p").innerHTML = `7 CS109 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them. Hints on every blank. ChrisGPT plays too.`;
+    document.querySelector("#start-card p").innerHTML = `7 CS109 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them. First letter shown. ChrisGPT plays too.`;
     $("study-open").textContent = "📚 Pick a different lecture";
   } else {
     const n = played().length;
@@ -270,14 +270,6 @@ video.addEventListener("ended", () => {
   openBlank();
 });
 
-// Easy shows the first letter and length, Medium the length only, Hard/Impossible nothing.
-function hintFor(r) {
-  const a = r.answer.display.toLowerCase();
-  if (r.tier === "EASY") return `starts with “${a[0].toUpperCase()}” · ${a.length} letters`;
-  if (r.tier === "MEDIUM") return `${a.length} letters`;
-  return "";
-}
-
 function openBlank() {
   const r = rounds[idx];
   phase = "guessing";
@@ -289,16 +281,8 @@ function openBlank() {
   input = document.createElement("input");
   input.setAttribute("aria-label", "Your guess for the next word");
   input.autocomplete = "off"; input.spellcheck = false; input.maxLength = 24;
-  const a = r.answer.display.toLowerCase();
-  if (r.tier === "EASY") input.placeholder = a[0] + "_".repeat(a.length - 1);
-  else if (r.tier === "MEDIUM") input.placeholder = "_".repeat(a.length);
+  if (STUDY) { const a = r.answer.display.toLowerCase(); input.placeholder = a[0] + "_".repeat(a.length - 1); } // study mode: first letter + length
   blankEl.appendChild(input);
-  const hint = hintFor(r);
-  if (hint) {
-    const h = document.createElement("span");
-    h.className = "hint"; h.textContent = "HINT: " + hint;
-    caption.appendChild(h);
-  }
   input.focus();
   const sync = () => {
     $("submit-btn").disabled = !normalize(input.value);
