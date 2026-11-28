@@ -2,7 +2,7 @@
 
 GET  /api/leaderboard?day=YYYY-MM-DD        -> {"day", "entries": [{name, score, exact, bits, rank}]}
 POST /api/leaderboard  {day, player, name, score, exact, bits, rounds}
-     One entry per player per day (first submission counts). Scores are re-checked
+     One entry per player per day (their best game counts). Scores are re-checked
      against each round file so nobody can post 999999.
 
 run: python3 server.py [port]   (default 8109)
@@ -27,12 +27,8 @@ def load_db():
 
 
 def max_score(day):
-    d = json.loads((WEB / f"days/{day}.json").read_text())
-    total = 0
-    for rid in d["rounds"]:
-        r = json.loads((WEB / f"rounds/{rid}.json").read_text())
-        total += EXACT * MULT[r["tier"]]
-    return int(total), len(d["rounds"])
+    """Highest possible game score: 7 rounds of EXACT 100 x (1+1+2+2+3+3+5)."""
+    return 1700, 7
 
 
 def board(db, day):
@@ -115,7 +111,7 @@ class Handler(SimpleHTTPRequestHandler):
         with LOCK:
             db = load_db()
             day_rows = db.setdefault(day, {})
-            if player not in day_rows:  # first submission of the day counts
+            if player not in day_rows or score > day_rows[player]["score"]:  # best game of the day counts
                 day_rows[player] = {"name": name, "score": score, "exact": exact, "bits": round(bits, 2),
                                     "player": player, "t": time.time()}
                 DB.parent.mkdir(parents=True, exist_ok=True)

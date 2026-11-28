@@ -92,12 +92,29 @@ boot.init();
 const STUDY = (new URLSearchParams(location.search).get("study") || "").match(/^L\d\d$/)?.[0] || null;
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, used for anonymous logs in study mode
 
+// unlimited play: a library of games; each player gets them in their own shuffled order, unplayed first
+let GAMES = [], gameNo = 0;
+const played = () => JSON.parse(localStorage.getItem("chrisgpt.played") || "[]");
+function playerOrder(list) {
+  let h = 0; for (const ch of PLAYER) h = (h * 31 + ch.charCodeAt(0)) >>> 0; // seed from the player id
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function nextGame() {
+  const order = playerOrder(GAMES), seen = new Set(played());
+  return order.find((g) => !seen.has(g)) || order[Math.floor(Math.random() * order.length)];
+}
+
 async function load() {
-  const want = new URLSearchParams(location.search).get("day");
-  const idxJson = await fetch("days/index.json").then((r) => r.json());
-  const date = want && idxJson.days.includes(want) ? want : idxJson.days[idxJson.days.length - 1];
+  const want = new URLSearchParams(location.search).get("game");
+  if (!STUDY) {
+    GAMES = (await fetch("games/index.json").then((r) => r.json())).games;
+  }
+  const gid = want && GAMES.includes(want) ? want : nextGame();
   day = STUDY ? await fetch(`study/${STUDY}.json`).then((r) => { if (!r.ok) throw new Error(); return r.json(); })
-              : await fetch(`days/${date}.json`).then((r) => r.json());
+              : await fetch(`games/${gid}.json`).then((r) => r.json());
+  gameNo = GAMES.indexOf(gid) + 1;
   boot.total = 2 + day.rounds.length;
   let ids = day.rounds;
   if (STUDY) {
@@ -136,9 +153,9 @@ async function load() {
     $("quiz-pre").classList.add("hidden");
     $("study-open").textContent = "📚 Pick a different lecture";
   } else {
-    const n = idxJson.days.indexOf(date) + 1;
-    $("day-label").textContent = `DAILY #${n} · ${fmtDate(date)}`;
-    $("start-kicker").textContent = `STANFORD CS109 · DAILY #${n} · ${fmtDate(date).toUpperCase()}`;
+    const n = played().length;
+    $("day-label").textContent = `GAME #${gameNo} OF ${GAMES.length}`;
+    $("start-kicker").textContent = n ? `STANFORD CS109 · GAME #${gameNo} · YOU'VE PLAYED ${n}` : `STANFORD CS109 · GAME #${gameNo}`;
   }
   setRound(0);
   boot.finish();
@@ -332,7 +349,7 @@ function submit(timedOut = false) {
   const res = scoreGuess(input.value, r);
   res.timedOut = timedOut && !res.guess;
   results[idx] = res;
-  logGuess(STUDY ? today() : day.date, r, PLAYER, res, performance.now() - guessStart); // anonymous, for the human-vs-model study
+  logGuess(today(), r, PLAYER, res, performance.now() - guessStart); // anonymous, for the human-vs-model study
   input.disabled = true;
   $("submit-btn").disabled = true;
 
@@ -484,6 +501,7 @@ const emojiFor = (res) => (res.tier === "exact" ? "🟩" : res.tier === "close" 
 
 function showEnd() {
   phase = "end";
+  if (!STUDY && day.game) localStorage.setItem("chrisgpt.played", JSON.stringify([...new Set([...played(), day.game])]));
   $("result-card").classList.add("hidden");
   const exact = results.filter((x) => x.tier === "exact").length;
   const best = results.reduce((b, x, i) => (x.points > results[b].points ? i : b), 0);
@@ -552,12 +570,17 @@ function renderBoard(data, note) {
       <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/${rounds.length} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("");
   $("lb-count").textContent = data ? `${data.total} player${data.total === 1 ? "" : "s"} today` : "";
   const mine = data?.entries?.some((e) => e.you);
-  $("lb-form").classList.toggle("hidden", !!mine);
-  $("lb-note").textContent = note || (mine ? "You're on the board. New clips tomorrow!" : "Only your first game each day counts.");
+  $("lb-form").classList.toggle("hidden", !!mine || !!localStorage.getItem("chrisgpt.name"));
+  $("lb-note").textContent = note || (mine ? "You're on the board. Play another game to beat your best!" : "Play as many games as you like. Your best score today counts.");
 }
 
 async function loadBoard() {
-  try { renderBoard(await getBoard(day.date, PLAYER)); }
+  const saved = localStorage.getItem("chrisgpt.name");
+  if (saved && !STUDY) { // returning player: post this game automatically (only your best game of the day counts)
+    try { renderBoard(await submitScore(today(), PLAYER, saved, total, results.filter((x) => x.tier === "exact").length, wins().you), `Posted as ${saved}. Only your best game today counts.`); return; }
+    catch {}
+  }
+  try { renderBoard(await getBoard(today(), PLAYER)); }
   catch { renderBoard(null, "Leaderboard is offline right now."); }
 }
 
@@ -569,7 +592,7 @@ $("lb-form").addEventListener("submit", async (e) => {
   $("lb-submit").disabled = true;
   try {
     const exact = results.filter((x) => x.tier === "exact").length;
-    renderBoard(await submitScore(day.date, PLAYER, name, total, exact, wins().you)); sfx.coin();
+    renderBoard(await submitScore(today(), PLAYER, name, total, exact, wins().you), `Posted as ${name}. Play more games: only your best today counts.`); sfx.coin();
   } catch { $("lb-note").textContent = "Couldn't post your score. Try again?"; }
   $("lb-submit").disabled = false;
 });
@@ -581,7 +604,7 @@ document.querySelectorAll(".quiz").forEach((q) => q.addEventListener("click", as
   if (!b || q.classList.contains("done")) return;
   q.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
   q.classList.add("done");
-  logSurvey(STUDY ? today() : day.date, PLAYER, q.dataset.phase, b.dataset.a);
+  logSurvey(today(), PLAYER, q.dataset.phase, b.dataset.a);
   if (q.dataset.phase === "post") {
     try {
       const rows = await surveyStats();
@@ -595,7 +618,7 @@ document.querySelectorAll(".quiz").forEach((q) => q.addEventListener("click", as
 
 $("share-btn").addEventListener("click", async () => {
   const w = wins();
-  const text = `ChrisGPT ${$("day-label").textContent.replace("DAILY ", "")}\n${results.map(emojiFor).join("")}\n${fmtInt(total)} pts vs ChrisGPT 🤖 ${fmtInt(botTotal)}\n${location.origin}`;
+  const text = `ChrisGPT ${$("day-label").textContent}\n${results.map(emojiFor).join("")}\n${fmtInt(total)} pts vs ChrisGPT 🤖 ${fmtInt(botTotal)}\n${location.origin}`;
   try { await navigator.clipboard.writeText(text); toast("Results copied!"); } catch { toast(text); }
 });
 
@@ -634,10 +657,8 @@ $("next-btn").addEventListener("click", () => {
   else showEnd();
 });
 $("again-btn").addEventListener("click", () => {
-  total = 0; botTotal = 0; results = [];
-  $("score").textContent = "0";
-  $("endscreen").classList.add("hidden");
-  idx = 0; introThenPlay(0);
+  if (STUDY) { location.search = "?study="; return; }
+  location.search = `?game=${nextGame()}`; // a fresh game you haven't played yet
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || document.activeElement?.tagName === "INPUT") return;

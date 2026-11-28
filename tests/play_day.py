@@ -9,8 +9,11 @@ tag = sys.argv[3] if len(sys.argv) > 3 else "day"
 name = sys.argv[4] if len(sys.argv) > 4 else "Tester"
 ROOT = Path("/Users/justinyu/chrisgpt")
 out = ROOT / "data/shots"
-day = json.load(open(ROOT / "web/days" / json.load(open(ROOT / "web/days/index.json"))["days"][-1].__add__(".json")))
-rounds = [json.load(open(ROOT / f"web/rounds/{r}.json")) for r in day["rounds"]]
+def rounds_for(page):
+    gid = page.evaluate("new URLSearchParams(location.search).get('game')") or page.inner_text("#day-label").split("#")[1].split()[0]
+    gid = gid if gid.startswith("g") else f"g{int(gid):03d}"
+    day = json.load(open(ROOT / f"web/games/{gid}.json"))
+    return gid, [json.load(open(ROOT / f"web/rounds/{r}.json")) for r in day["rounds"]]
 plan = ["exact", "top", "", "exact", "sad", "top", "exact"]  # "" = let the clock run out
 
 with sync_playwright() as p:
@@ -24,6 +27,8 @@ with sync_playwright() as p:
     pg.goto(BASE, wait_until="networkidle")
     time.sleep(1)
     pg.screenshot(path=str(out / f"{tag}_0_title.png"))
+    gid, rounds = rounds_for(pg)
+    print("playing", gid)
     pg.click("#start-btn")
     time.sleep(0.6)
     pg.screenshot(path=str(out / f"{tag}_0_banner.png"))
@@ -50,5 +55,9 @@ with sync_playwright() as p:
     time.sleep(1)
     pg.screenshot(path=str(out / f"{tag}_4_board.png"))
     print("board:", pg.inner_text("#lb").replace("\n", " | "))
+    # unlimited play: NEXT GAME must load a different, unplayed game
+    pg.click("#again-btn"); time.sleep(4.5)
+    gid2, _ = rounds_for(pg)
+    print("next game:", gid2, "(different)" if gid2 != gid else "(SAME - BUG)", "| kicker:", pg.inner_text("#start-kicker"))
     print("\n".join(logs) or "no errors")
     b.close()

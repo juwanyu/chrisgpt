@@ -17,7 +17,7 @@ python3 server.py            # http://localhost:8109  (site + leaderboard API)
 ffmpeg -i lecture.mp4 -vn -ac 1 -ar 16000 data/audio/L04.wav
 uv run --python 3.12 --with mlx-whisper python scripts/transcribe.py data/audio/L04.wav data/words/L04.json
 # 3. build a day (7 rounds, Easy -> Impossible)
-python3 scripts/ingest.py && uv run --python 3.12 --with numpy --with pillow python scripts/lectures.py && uv run --python 3.12 --with numpy python scripts/build_daily.py 2026-11-28
+python3 scripts/ingest.py && uv run --python 3.12 --with numpy --with pillow python scripts/lectures.py && uv run --python 3.12 --with numpy python scripts/build_games.py 30   # library of games for unlimited play
 ```
 
 ## How it works (the probability)
