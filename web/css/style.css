@@ -32,6 +32,9 @@ body {
   overflow: hidden;
 }
 button, input { font-family: inherit; }
+*, *::before, *::after { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "clig" 0 !important; }
+.howto { font: 700 14px/1.4 var(--pixel); color: var(--soft); margin: 4px 0 22px; letter-spacing: 1px; }
+.howto b { font-weight: 700; }
 
 .app {
   height: 100vh;

@@ -1,7 +1,7 @@
 import { makeScene } from "./scene.js";
 import { sfx, sound } from "./sfx.js";
 import { scoreGuess, normalize, MULT, TIERS } from "./scoring.js";
-import { getBoard, submitScore, logGuess, logSurvey, surveyStats, logQuiz, quizStats } from "./api.js";
+import { getBoard, submitScore, logGuess, logQuiz, quizStats } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
 const cam = $("cam"), camReveal = $("cam-reveal");
@@ -150,7 +150,6 @@ async function load() {
     $("start-kicker").textContent = `STUDY MODE · LECTURE ${lec.num}: ${lec.title.toUpperCase()}`;
     document.querySelector("#start-card h1").textContent = "Fill in the key terms.";
     document.querySelector("#start-card p").innerHTML = `7 CS109 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them. Hints on every blank. ChrisGPT plays too.`;
-    $("quiz-pre").classList.add("hidden");
     $("study-open").textContent = "📚 Pick a different lecture";
   } else {
     const n = played().length;
@@ -547,7 +546,6 @@ function showEnd() {
       <button class="btn" onclick="location.search='?study='">📚 STUDY ANOTHER LECTURE</button>`;
     $("lb-note").textContent = "Study mode scores aren't posted to the leaderboard.";
     $("lb-count").textContent = "";
-    $("quiz-post").classList.add("hidden");
     scene.state.mood = "cheer";
     quizStats().then((rows) => {
       const g = (p) => rows.find((r) => r.practiced === p) || { n: 0, correct: 0, players: 0 };
@@ -597,24 +595,6 @@ $("lb-form").addEventListener("submit", async (e) => {
   $("lb-submit").disabled = false;
 });
 
-// one-question AI-literacy check, before and after (anonymous)
-const QUIZ_LABEL = { understands: "it understands like a person", predicts: "it predicts the next word", searches: "it looks things up", unsure: "not sure" };
-document.querySelectorAll(".quiz").forEach((q) => q.addEventListener("click", async (e) => {
-  const b = e.target.closest("button[data-a]");
-  if (!b || q.classList.contains("done")) return;
-  q.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-  q.classList.add("done");
-  logSurvey(today(), PLAYER, q.dataset.phase, b.dataset.a);
-  if (q.dataset.phase === "post") {
-    try {
-      const rows = await surveyStats();
-      const share = (ph) => { const all = rows.filter((r) => r.phase === ph); const n = all.reduce((s, r) => s + +r.n, 0);
-        const k = all.filter((r) => r.answer === "predicts").reduce((s, r) => s + +r.n, 0); return n ? [Math.round((100 * k) / n), n] : [0, 0]; };
-      const [pre, npre] = share("pre"), [post, npost] = share("post");
-      $("quiz-stats").innerHTML = `Across all players: <b>${pre}%</b> said “${QUIZ_LABEL.predicts}” before playing (n=${npre}), <b>${post}%</b> after (n=${npost}). It's the right answer: ChatGPT is a much bigger ChrisGPT.`;
-    } catch {}
-  }
-}));
 
 $("share-btn").addEventListener("click", async () => {
   const w = wins();

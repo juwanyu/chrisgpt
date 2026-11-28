@@ -72,20 +72,7 @@
         <div class="kicker" id="start-kicker">STANFORD CS109 · DAILY</div>
         <h1>Finish Chris's sentence.</h1>
         <p>The clip stops right before a word. Type it before time runs out.<br />ChrisGPT guesses too. Beat it.</p>
-        <div class="ladder">
-          <span class="t-easy">EASY<small>8s · ×1</small></span><span class="t-medium">MEDIUM<small>6s · ×2</small></span>
-          <span class="t-hard">HARD<small>3s · ×3</small></span><span class="t-impossible">IMPOSSIBLE<small>2s · ×5</small></span>
-        </div>
-        <div class="quiz" id="quiz-pre" data-phase="pre">
-          <div class="quiz-q">Quick question first: how does ChatGPT write its answers?</div>
-          <div class="quiz-opts">
-            <button data-a="understands">It understands, like a person</button>
-            <button data-a="predicts">It predicts the next word</button>
-            <button data-a="searches">It looks things up online</button>
-            <button data-a="unsure">Not sure</button>
-          </div>
-        </div>
-        <div class="tiers-legend"><b class="g">EXACT 100</b><b class="y">SO CLOSE 60</b><b class="bl">PLAUSIBLE 25</b><b class="r">MISS 0</b></div>
+        <div class="howto">7 rounds · <b class="t-easy">EASY</b> → <b class="t-impossible">IMPOSSIBLE</b> · less time, more points</div>
         <button class="btn primary" id="start-btn">▶ PRESS START</button>
         <div class="start-links">
           <button class="linkish" id="study-open">📚 Study for the final</button>
@@ -170,16 +157,6 @@
         <div class="stats" id="stats"></div>
         <div class="grid-title">ROUND BY ROUND · YOU vs CHRISGPT</div>
         <ol class="round-strip" id="round-strip"></ol>
-        <div class="quiz" id="quiz-post" data-phase="post">
-          <div class="quiz-q">Now that you've played: how does ChatGPT write its answers?</div>
-          <div class="quiz-opts">
-            <button data-a="understands">It understands, like a person</button>
-            <button data-a="predicts">It predicts the next word</button>
-            <button data-a="searches">It looks things up online</button>
-            <button data-a="unsure">Not sure</button>
-          </div>
-          <div class="quiz-stats" id="quiz-stats"></div>
-        </div>
         <div class="end-actions">
           <button class="btn" id="share-btn">⧉ COPY RESULTS</button>
           <button class="btn primary" id="again-btn">NEXT GAME ▶</button>

@@ -108,8 +108,6 @@ Every guess is logged anonymously (round, tier, result, response time). Planned 
    have about Chris's next word — compare with ChrisGPT's measured cross-entropy.
 3. Logistic regression from scratch (L20): P(human correct) = σ(θ·[1, model bits, context seconds, word rarity]),
    fit by gradient ascent; tests whether our difficulty tiers match human difficulty.
-4. AI literacy: share answering "ChatGPT predicts the next word" before vs after playing
-   (two-proportion test).
 
 ## 7. Impact
 - **Study mode** for the Dec 9 final: for each of 23 lectures, 10 concept terms (ranked by lift: how much
@@ -126,7 +124,7 @@ Every guess is logged anonymously (round, tier, result, response time). Planned 
   11.9%, Bayes 10.7%, PMF 9.8%). Captions are already mostly fine, so we did NOT build a caption corrector.
 - **Surprise maps** (Lab page): where in each lecture ChrisGPT was most surprised = where concepts are
   introduced (§4.3), i.e. where to rewind.
-- **AI literacy:** players see a next-word predictor from the inside; measured with the before/after question.
+- **AI literacy:** players see a next-word predictor from the inside. (A before/after multiple-choice question was tried and removed: it felt like a pop quiz and cluttered the start screen.)
 
 ## 8. Tools and honesty
 - Model, smoothing, evaluation, statistics: plain Python written for this project. No ML libraries.
