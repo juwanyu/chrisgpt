@@ -1,7 +1,7 @@
 import { makeScene } from "./scene.js";
 import { sfx, sound } from "./sfx.js";
 import { scoreGuess, normalize, MULT, TIERS } from "./scoring.js";
-import { getBoard, submitScore, logGuess, logSurvey, surveyStats } from "./api.js";
+import { getBoard, submitScore, logGuess, logSurvey, surveyStats, logQuiz, quizStats } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
 const cam = $("cam"), camReveal = $("cam-reveal");
@@ -27,6 +27,7 @@ const PLAYER = (/^[0-9a-f-]{36}$/.test(localStorage.getItem("chrisgpt.player") |
 })();
 
 let day, rounds = [], idx = 0, total = 0, botTotal = 0, results = [];
+let controls = [], glossary = {}, recallResults = [];
 let phase = "title", wordEls = [], blankEl, input, raf, timerRaf, guessStart = 0;
 
 // ---------- small helpers ----------
@@ -98,7 +99,28 @@ async function load() {
   day = STUDY ? await fetch(`study/${STUDY}.json`).then((r) => { if (!r.ok) throw new Error(); return r.json(); })
               : await fetch(`days/${date}.json`).then((r) => r.json());
   boot.total = 2 + day.rounds.length;
-  rounds = await Promise.all(day.rounds.map((id) => fetch(`rounds/${id}.json`).then((r) => r.json())));
+  let ids = day.rounds;
+  if (STUDY) {
+    // RANDOMIZED EXPERIMENT: practice a random 7 of the lecture's 10 terms; the other 3 are held out
+    const key = `chrisgpt.assign.${STUDY}`;
+    let practice = JSON.parse(localStorage.getItem(key) || "null");
+    if (!practice || !practice.every((id) => ids.includes(id))) {
+      const shuffled = ids.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      practice = shuffled.slice(0, Math.min(7, ids.length));
+      localStorage.setItem(key, JSON.stringify(practice));
+    }
+    const held = ids.filter((id) => !practice.includes(id));
+    ids = ids.filter((id) => practice.includes(id)); // keep lecture order
+    [controls, glossary] = await Promise.all([
+      Promise.all(held.map((id) => fetch(`rounds/${id}.json`).then((r) => r.json()))),
+      fetch("data/glossary.json").then((r) => r.json()),
+    ]);
+  }
+  rounds = await Promise.all(ids.map((id) => fetch(`rounds/${id}.json`).then((r) => r.json())));
   boot.progress("LOADING ROUNDS…");
   // warm the cache with every clip so rounds start instantly
   const clips = rounds.map((r) => Promise.all([r.clip, r.reveal, r.cam, r.cam_reveal].filter(Boolean)
@@ -413,6 +435,50 @@ function showResult(res, r) {
   statusEl.innerHTML = res.winner === "you" ? "You out-guessed the model." : res.winner === "bot" ? "ChrisGPT takes this one." : "Dead even.";
 }
 
+// ---------- study mode: recall quiz (practiced vs held-out terms) ----------
+function startRecall() {
+  phase = "recall";
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const practiced = shuffle(rounds).filter((r) => glossary[r.answer.norm]).slice(0, controls.length).map((r) => ({ term: r.answer.norm, practiced: true }));
+  const held = controls.filter((r) => glossary[r.answer.norm]).map((r) => ({ term: r.answer.norm, practiced: false }));
+  const qs = shuffle([...practiced, ...held]);
+  const pool = [...rounds, ...controls].map((r) => r.answer.norm);
+  const others = Object.keys(glossary);
+  recallResults = [];
+  scene.state.mood = "think";
+  statusEl.innerHTML = "Recall check: match each definition to its term.";
+  let k = 0, t0 = 0;
+  const ask = () => {
+    if (k >= qs.length) { $("recall").classList.add("hidden"); showEnd(); return; }
+    const q = qs[k];
+    const distract = shuffle(pool.filter((w) => w !== q.term)).slice(0, 2);
+    while (distract.length < 3) { const w = others[Math.floor(Math.random() * others.length)]; if (w !== q.term && !distract.includes(w)) distract.push(w); }
+    const opts = shuffle([q.term, ...distract]);
+    $("recall-kicker").textContent = `RECALL CHECK · ${k + 1} OF ${qs.length}`;
+    $("recall-def").textContent = glossary[q.term];
+    $("recall-foot").textContent = "Which term matches this definition?";
+    $("recall-opts").innerHTML = opts.map((w) => `<button data-w="${esc(w)}">${esc(w)}</button>`).join("");
+    t0 = performance.now();
+  };
+  $("recall-opts").onclick = (e) => {
+    const b = e.target.closest("button[data-w]");
+    if (!b || b.disabled) return;
+    const q = qs[k], ok = b.dataset.w === q.term;
+    $("recall-opts").querySelectorAll("button").forEach((x) => {
+      x.disabled = true;
+      if (x.dataset.w === q.term) x.classList.add("right"); else if (x === b) x.classList.add("wrong");
+    });
+    ok ? sfx.coin() : sfx.miss();
+    recallResults.push({ ...q, correct: ok });
+    logQuiz(today(), PLAYER, STUDY, q.term, q.practiced, ok, performance.now() - t0);
+    $("recall-foot").innerHTML = ok ? "<b>Correct.</b>" : `The answer is <b>${esc(q.term)}</b>.`;
+    k += 1;
+    setTimeout(ask, ok ? 900 : 1600);
+  };
+  $("recall").classList.remove("hidden");
+  ask();
+}
+
 // ---------- end screen ----------
 const emojiFor = (res) => (res.tier === "exact" ? "🟩" : res.tier === "close" ? "🟨" : res.points > 0 ? "🟦" : "🟥");
 
@@ -447,20 +513,29 @@ function showEnd() {
       <span class="wl ${x.winner}">${x.winner === "you" ? "W" : x.winner === "bot" ? "L" : "T"}</span></li>`;
   }).join("");
   const st = day.stats || {};
-  $("how-text").innerHTML = `ChrisGPT is a <b>4-gram language model</b> built from scratch on <b>${fmtInt(st.train_words || 0)} words</b> of Chris's lectures. It counts what he says after every 1-, 2- and 3-word phrase and blends those counts with <b>Witten-Bell smoothing</b>, fit by maximum likelihood. Every round is guessed by a copy that <b>never saw that part of the lecture</b>. On unseen lecture it averages <b>${(st.cv_bits_per_word || 6).toFixed(1)} bits of surprise per word</b>. ChatGPT works the same way, just much bigger.`;
+  $("how-text").innerHTML = `ChrisGPT is a <b>4-gram language model</b> built from scratch on <b>${fmtInt(st.train_words || rounds[0].model.train_words)} words</b> of Chris's lectures. It counts what he says after every 1-, 2- and 3-word phrase and blends those counts with <b>Witten-Bell smoothing</b>, fit by maximum likelihood. Every round is guessed by a copy that <b>never saw that part of the lecture</b>. On unseen lecture it averages <b>${(st.cv_bits_per_word || 6).toFixed(1)} bits of surprise per word</b>. ChatGPT works the same way, just much bigger.`;
   $("endscreen").classList.remove("hidden");
   $("lb-name").value = localStorage.getItem("chrisgpt.name") || "";
   if (STUDY) {
     const lec = rounds[0].lecture;
     document.querySelector(".lb-head .cap").textContent = "STUDY NOTES";
     $("lb-form").classList.add("hidden");
-    $("lb").innerHTML = `<p class="study-note">Terms from <b>Lecture ${lec.num}: ${esc(lec.title)}</b>: ${rounds.map((r) => `<b>${esc(r.answer.display)}</b>`).join(", ")}.
-      Missed one? See where Chris introduces it on the <a href="lab.html#${lec.id}">lecture's surprise map</a>, or pick another lecture.</p>
+    const pr = recallResults.filter((x) => x.practiced), ho = recallResults.filter((x) => !x.practiced);
+    const pc = pr.filter((x) => x.correct).length, hc = ho.filter((x) => x.correct).length;
+    $("lb").innerHTML = `<p class="study-note"><b>Recall check:</b> you matched <b>${pc}/${pr.length}</b> terms you practiced and <b>${hc}/${ho.length}</b> terms you didn't.
+      Which terms you practiced was chosen at random, so comparing these across everyone who plays measures whether practicing with ChrisGPT actually helps people remember. <span id="exp-stats"></span></p>
+      <p class="study-note">Terms from <b>Lecture ${lec.num}: ${esc(lec.title)}</b>: ${[...rounds, ...controls].map((r) => `<b>${esc(r.answer.display)}</b>`).join(", ")}.
+      Missed one? See where Chris introduces it on the <a class="inline-link" href="lab#${lec.id}">lecture's surprise map</a>, or pick another lecture.</p>
       <button class="btn" onclick="location.search='?study='">📚 STUDY ANOTHER LECTURE</button>`;
     $("lb-note").textContent = "Study mode scores aren't posted to the leaderboard.";
     $("lb-count").textContent = "";
     $("quiz-post").classList.add("hidden");
     scene.state.mood = "cheer";
+    quizStats().then((rows) => {
+      const g = (p) => rows.find((r) => r.practiced === p) || { n: 0, correct: 0, players: 0 };
+      const a = g(true), b = g(false);
+      if (a.n && b.n) $("exp-stats").innerHTML = `So far, across ${Math.max(a.players, b.players)} player${Math.max(a.players, b.players) === 1 ? "" : "s"}: practiced terms <b>${Math.round((100 * a.correct) / a.n)}%</b> recalled vs. held-out <b>${Math.round((100 * b.correct) / b.n)}%</b>.`;
+    }).catch(() => {});
     return;
   }
   scene.state.mood = total >= botTotal ? "cheer" : "sad";
@@ -555,6 +630,7 @@ $("next-btn").addEventListener("click", () => {
   if (phase !== "reveal") return;
   $("result-card").classList.add("hidden");
   if (idx + 1 < rounds.length) { idx += 1; introThenPlay(idx); }
+  else if (STUDY && controls.length) startRecall();
   else showEnd();
 });
 $("again-btn").addEventListener("click", () => {

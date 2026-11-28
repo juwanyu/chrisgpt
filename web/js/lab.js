@@ -330,7 +330,11 @@ async function main() {
     `<button role="tab" data-id="${l.id}" title="${esc(l.title)}">L${l.num}${l.p < 0.05 ? " ★" : ""}</button>`).join("");
   $("lec-picker").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) selectLecture(b.dataset.id); });
   draw();
-  await selectLecture(surprise.lectures.some((l) => l.id === "L18") ? "L18" : surprise.lectures[0].id);
+  // deep link: lab#L14 opens that lecture's surprise map (used by study mode)
+  const want = location.hash.replace("#", "");
+  const start = surprise.lectures.some((l) => l.id === want) ? want : surprise.lectures.some((l) => l.id === "L18") ? "L18" : surprise.lectures[0].id;
+  await selectLecture(start);
+  if (want && start === want) document.getElementById("map")?.scrollIntoView();
   let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 120); });
 }
 main().catch((e) => { console.error(e); document.querySelector(".lab-main").insertAdjacentHTML("afterbegin", `<p class="lede">Couldn't load results: ${esc(e.message)}</p>`); });

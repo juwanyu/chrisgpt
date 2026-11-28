@@ -77,6 +77,15 @@ class Handler(SimpleHTTPRequestHandler):
                     if e.get("kind") == "survey":
                         k = (e["p_phase"], e["p_answer"]); counts[k] = counts.get(k, 0) + 1
             return self.send_json([{"phase": p, "answer": a, "n": n} for (p, a), n in counts.items()])
+        if u.path == "/api/quiz_stats":
+            agg = {}
+            if LOG.exists():
+                for line in LOG.read_text().splitlines():
+                    e = json.loads(line)
+                    if e.get("kind") == "quiz":
+                        a = agg.setdefault(e["p_practiced"], {"n": 0, "correct": 0, "players": set()})
+                        a["n"] += 1; a["correct"] += bool(e["p_correct"]); a["players"].add(e["p_player"])
+            return self.send_json([{"practiced": k, "n": v["n"], "correct": v["correct"], "players": len(v["players"])} for k, v in agg.items()])
         return super().do_GET()
 
     def do_POST(self):

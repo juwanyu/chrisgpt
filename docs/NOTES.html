@@ -1,0 +1,160 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ChrisGPT technical notebook</title>
+<style>
+@page { size: Letter; margin: 0.8in; }
+body { font: 11pt/1.5 Georgia, serif; color: #111; }
+h1 { font: 700 20pt/1.2 -apple-system, Helvetica, sans-serif; color: #8c1515; }
+h2 { font: 700 14pt/1.3 -apple-system, Helvetica, sans-serif; margin-top: 1.4em; border-bottom: 1px solid #ddd; padding-bottom: 3px; }
+h3 { font: 700 12pt/1.3 -apple-system, Helvetica, sans-serif; }
+blockquote { border-left: 4px solid #8c1515; margin: 0; padding: 6px 14px; background: #fbf3f3; }
+table { border-collapse: collapse; width: 100%; font-size: 10pt; } th, td { border: 1px solid #ccc; padding: 4px 7px; text-align: left; }
+th { background: #f3f3f3; } pre, code { font: 9.5pt Menlo, monospace; } pre { background: #f6f6f6; padding: 8px 10px; white-space: pre-wrap; }
+</style></head><body><h1>ChrisGPT: technical notebook</h1>
+<blockquote>
+<p><strong>Source material, not the write-up.</strong> The challenge rules give no credit if an LLM wrote the write-up,
+so this file is a lab notebook of methods, numbers, and derivations. The 3-page write-up should be
+written by Justin in his own words. Every number below comes from a file in <code>results/</code> or <code>web/</code>.</p>
+</blockquote>
+<h2>1. The idea (one paragraph to say in your own words)</h2>
+<p>Every chatbot is a next-word predictor trained on text. ChrisGPT is one you can see all the way inside:
+a language model built from scratch with CS109 probability, trained only on Chris Gregg's CS109 lectures.
+The game plays a lecture clip that stops right before a word; you and ChrisGPT both guess. Under the hood,
+the same model is used as a scientific instrument: its "surprise" locates the moments where new concepts
+are introduced, which powers a study tool for the final.</p>
+<h2>2. Data</h2>
+<ul>
+<li>23 lecture recordings (Lectures 3–14, 16–26; Panopto MP4s; Chris approved use).</li>
+<li>Speech-to-text with word timestamps: Whisper large-v3-turbo (pretrained, used ONLY to turn audio into
+  timestamped words, like a microphone; disclosed). Pre-class chatter removed by detecting the first
+  minute with ≥110 words/min.</li>
+<li>277,418 training words (all lectures), vocabulary ≈ 6k words.</li>
+<li>Slide region and the close-up camera panel of each recording are detected automatically
+  (<code>scripts/lectures.py</code>, <code>scripts/camera.py</code>; camera detector validated 21/21 on hand-labelled frames).</li>
+</ul>
+<h2>3. The model (derivations to reproduce in the write-up)</h2>
+<p><strong>3.1 MLE (L19).</strong> For a context h (the previous ≤3 words), the maximum-likelihood estimate of the next
+word is P̂(w | h) = c(h,w) / c(h). Derivation: maximize Π_w θ_w^{c(h,w)} subject to Σθ_w = 1
+(Lagrange multiplier) ⇒ θ_w = c(h,w)/c(h). Problem: any unseen (h,w) gets probability 0 ⇒ infinite surprise.</p>
+<p><strong>3.2 Bayesian smoothing from the Beta lecture (L14).</strong> Put a prior on the next-word distribution θ_h:
+the Dirichlet, i.e. the Beta generalized to many outcomes, centred on the shorter context's prediction
+m(w) = P(w | h′):  θ_h ~ Dirichlet(α·m).
+With multinomial counts (L13), the posterior is Dirichlet(α·m + c(h,·)), and the posterior predictive is</p>
+<pre><code>P(w | h) = ( c(h,w) + α·P(w | h′) ) / ( c(h) + α )
+</code></pre>
+<p>exactly the Beta's "add pseudo-counts" rule (Laplace smoothing is the special case m = uniform, α = V).
+Applying it recursively (4-gram → 3-gram → 2-gram → unigram) gives a hierarchical model.</p>
+<p><strong>3.3 Choosing α by empirical Bayes.</strong> The marginal likelihood (evidence) of the counts under the prior
+is the Dirichlet-multinomial (the many-outcome Beta-Binomial):</p>
+<pre><code>log p(c | α) = Σ_h [ lnΓ(α) − lnΓ(c(h)+α) + Σ_w ( lnΓ(c(h,w)+α m_w) − lnΓ(α m_w) ) ]
+</code></pre>
+<p>maximized per order by golden-section search (<code>DirichletModel.fit_evidence</code>). Fitted α ≈ 58, 56, 500.</p>
+<p><strong>3.4 Witten-Bell = a Dirichlet whose strength depends on the context.</strong> Set α(h) = β·T(h), where T(h) is
+the number of <em>distinct</em> words ever seen after h. Intuition: a phrase followed by many different words
+("the …") should lean on the shorter context; a phrase that is always followed by the same word
+("law of total …") should trust its own counts. β fit by maximum likelihood on held-out text (β = 4).</p>
+<p><strong>3.5 Evaluation: bits per word (L18).</strong> Cross-entropy H = −(1/N) Σ log₂ P(w_i | h_i) on text the model never
+saw; perplexity = 2^H ("as uncertain as choosing among 2^H equally likely words").</p>
+<h2>4. Results</h2>
+<h3>4.1 Which smoothing wins? (<code>results/models.json</code>)</h3>
+<p>Train on 19 lectures, test on 4 held-out lectures (L05, L12, L18, L23). 95% CIs from 2,000 paired
+bootstrap resamples of test sentences (L16).</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>bits/word</th>
+<th>95% CI</th>
+<th>perplexity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unigram + Laplace (L14)</td>
+<td>8.336</td>
+<td>[8.303, 8.368]</td>
+<td>323</td>
+</tr>
+<tr>
+<td>4-gram, fixed mixture fit by EM</td>
+<td>6.437</td>
+<td>[6.380, 6.495]</td>
+<td>87</td>
+</tr>
+<tr>
+<td>4-gram Dirichlet, empirical Bayes α</td>
+<td>6.572</td>
+<td>[6.510, 6.634]</td>
+<td>95</td>
+</tr>
+<tr>
+<td>4-gram Dirichlet, held-out α</td>
+<td>6.523</td>
+<td>[6.462, 6.584]</td>
+<td>92</td>
+</tr>
+<tr>
+<td><strong>4-gram Witten-Bell (α = β·T(h))</strong></td>
+<td><strong>6.294</strong></td>
+<td><strong>[6.235, 6.350]</strong></td>
+<td><strong>79</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Witten-Bell beats every alternative in 100% of bootstrap resamples. Finding: a context-dependent prior
+strength matters more than how a single α is chosen.</p>
+<h3>4.2 Scaling law (<code>results/scaling.json</code>)</h3>
+<p>Train on k ∈ {1,2,4,8,12,16,20} random lectures, test on 3 unseen lectures, 4 random repeats. Fit
+L(N) = a·N^(−b) + c (closed-form least squares in log space for each c on a grid).</p>
+<ul>
+<li><strong>L(N) = 23.0 · N^(−0.23) + 4.92 bits/word</strong></li>
+<li>exponent b = 0.23 (95% CI 0.13–0.30); irreducible c = 4.92 bits/word (95% CI 3.4–5.4)</li>
+<li>predicted 6.56 bits at 10⁵ words, 5.89 at 10⁶, 5.49 at 10⁷</li>
+<li>Same functional form as the scaling laws reported for large language models.</li>
+</ul>
+<h3>4.3 Chris gets surprising when he teaches something new (<code>results/surprise.json</code>)</h3>
+<p>Leave-one-lecture-out surprise for every word. Key terms of a lecture = largest contributions to
+KL(lecture ‖ rest of course). For each lecture, compare mean surprise in the 20 s after each key term's
+first mention with the lecture mean; permutation test against random moments.</p>
+<ul>
+<li>Higher after new concepts in <strong>22 of 23 lectures</strong>; mean <strong>+0.443 bits/word</strong></li>
+<li>Sign test across lectures: <strong>p = 2.9 × 10⁻⁶</strong></li>
+<li>Individually significant (p &lt; 0.05) e.g. Bayes (L03), Random Variables (L05), Inference (L11),
+  Algorithm Analysis (L17), Information Theory (L18), RL (L25), Applications (L26).</li>
+</ul>
+<h3>4.4 Cross-validated quality of the game's model</h3>
+<p>10-fold cross-validation by lecture chunk (target never in training, 20 s buffer): 6.02 bits/word over
+298k scored words with 23 lectures (was 6.97 with 1 lecture, 6.17 with 10).</p>
+<h2>5. Game design decisions (and the math behind them)</h2>
+<ul>
+<li><strong>Difficulty</strong> = bits of surprise of the true answer under ChrisGPT (−log₂ P), plus less context:
+  EASY 0.3–2 bits &amp; 7–9 s; MEDIUM 2–4 bits &amp; 5–6.5 s; HARD 4–7 bits &amp; 3–4 s, answer not among the 150
+  most common words; IMPOSSIBLE 7–11 bits &amp; ~2 s, rare word (not in top 400), ≥5 letters.</li>
+<li><strong>Fairness:</strong> ChrisGPT only conditions on the words heard in the clip; it never saw that part of the lecture.</li>
+<li><strong>Scoring tiers:</strong> EXACT 100 · SO CLOSE 60 (same word family) · PLAUSIBLE 25 · MISS 0, × level 1/2/3/5.
+  PLAUSIBLE requires rank ≤ 10 AND lift P(w|clip)/P(w) ≥ 2. The lift rule comes from independence (L2):
+  if P(w|clip) ≈ P(w), the word is independent of the context ("the"), so guessing it shows nothing.
+  Verified: typing the same filler word every round averages ≤ 15 base points/round.</li>
+</ul>
+<h2>6. Human vs ChrisGPT study (collecting now)</h2>
+<p>Every guess is logged anonymously (round, tier, result, response time). Planned analyses:
+1. Accuracy of humans vs ChrisGPT per tier, paired permutation test (L16), bootstrap CIs.
+2. <strong>Fano's inequality (L18):</strong> from the human error rate P_e,
+   H(W | clip) ≤ h(P_e) + P_e·log₂(|V| − 1), an upper bound on how many bits of uncertainty students
+   have about Chris's next word — compare with ChrisGPT's measured cross-entropy.
+3. Logistic regression from scratch (L20): P(human correct) = σ(θ·[1, model bits, context seconds, word rarity]),
+   fit by gradient ascent; tests whether our difficulty tiers match human difficulty.
+4. AI literacy: share answering "ChatGPT predicts the next word" before vs after playing
+   (two-proportion test).</p>
+<h2>7. Impact</h2>
+<ul>
+<li><strong>Study mode</strong> for the Dec 9 final: 7 blanks per lecture on CS109 terms at the real moments Chris said
+  them (retrieval practice / testing effect).</li>
+<li><strong>Surprise maps</strong> (Lab page): where in each lecture ChrisGPT was most surprised = where concepts are
+  introduced (§4.3), i.e. where to rewind.</li>
+<li><strong>AI literacy:</strong> players see a next-word predictor from the inside; measured with the before/after question.</li>
+</ul>
+<h2>8. Tools and honesty</h2>
+<ul>
+<li>Model, smoothing, evaluation, statistics: plain Python written for this project. No ML libraries.</li>
+<li>Whisper: speech-to-text timestamps only. numpy: image statistics for cropping/camera detection.</li>
+<li>AI assistance (Claude) was used to write code and analysis scripts; to be disclosed in the write-up.</li>
+</ul></body></html>

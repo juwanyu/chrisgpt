@@ -43,3 +43,11 @@ export async function surveyStats() {
   if (!remote) return local("/api/survey_stats");
   return rpc("survey_stats", {});
 }
+export function logQuiz(day, player, lecture, term, practiced, correct, ms) {
+  const row = { p_day: day, p_player: player, p_lecture: lecture, p_term: term, p_practiced: practiced, p_correct: correct, p_ms: Math.round(ms) };
+  (remote ? rpc("log_quiz", row) : local("/api/log", { kind: "quiz", ...row })).catch(() => {});
+}
+export async function quizStats() {
+  if (!remote) return local("/api/quiz_stats");
+  return rpc("quiz_stats", {});
+}

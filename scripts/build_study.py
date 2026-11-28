@@ -1,4 +1,7 @@
-"""Study mode: for each lecture, 7 fill-in-the-blank rounds whose answers are CS109 terms.
+"""Study mode: for each lecture, 10 fill-in-the-blank rounds whose answers are CS109 concept terms.
+
+Each player practices a random 7 of the 10; the other 3 are a held-out control for the end-of-session
+recall quiz (a within-player randomized experiment on whether practicing a term helps recall it).
 
 Same honest setup as the daily game (each blank is predicted by a ChrisGPT that never saw that part
 of the lecture), but the blanks are chosen to be course vocabulary, so playing = retrieval practice
@@ -14,15 +17,10 @@ from build_daily import load_all, fold_words, train, predict, find_window, clip_
 from model import UNK
 
 ROOT = bd.ROOT
-GLOSSARY = set("""probability probabilities conditional independent independence dependent bayes prior posterior likelihood
-evidence event events outcome outcomes sample space permutations permutation combinations choose binomial bernoulli
-geometric poisson exponential uniform normal gaussian beta multinomial distribution distributions variance deviation
-expectation expected covariance correlation random variable variables discrete continuous density cumulative pmf pdf cdf
-marginal joint inference sampling bootstrap bootstrapping hypothesis significance entropy information surprise
-divergence estimate estimator maximum logistic regression sigmoid gradient derivative classifier classification
-precision recall calibration parameters parameter theta lambda sigma network neural softmax diffusion noise reward
-reinforcement policy simulation trials trial success successes failures mean median mutually exclusive complement
-union intersection counting factorial algorithm recursion conjugate""".split())
+GENERIC = set("""probability probabilities random variable variables mean sample event events distribution
+distributions outcome outcomes trial trials space""".split())
+GLOSSARY = set(json.loads((ROOT / "web/data/glossary.json").read_text())) - GENERIC
+N_TERMS = 10
 CTX = (6.5, 9.5)
 
 
@@ -32,6 +30,11 @@ def main():
     all_lects = load_all()  # train on everything except the held-out chunk
     beta = 4.0
     index = []
+    course_freq = {}
+    for _, (_, W_all) in all_lects.items():
+        for w in W_all:
+            course_freq[w["n"]] = course_freq.get(w["n"], 0) + 1
+    course_n = sum(course_freq.values())
     for lec, (meta, W) in sorted(lects.items()):
         n = len(W)
         cands = []
@@ -54,16 +57,24 @@ def main():
                 p = dist.get(t["n"], dist[UNK])
                 cands.append({"lec": lec, "fold": f, "i": i, "j": j, "tier": "EASY", "hist": hist, "t0": W[j]["s"],
                               "ans": t["n"], "bits": -math.log2(p), "m": m, "dist": dist})
-        # 7 rounds: distinct terms, spread through the lecture, easier first
+        # rank this lecture's concept terms by lift: how much more Chris says it here than in the whole course
+        here = {}
+        for w in W:
+            here[w["n"]] = here.get(w["n"], 0) + 1
+        lift = {t: (here.get(t, 0) / n) / (course_freq.get(t, 1) / course_n) * math.log(1 + here.get(t, 0)) for t in GLOSSARY}
         rng = random.Random(lec)
         rng.shuffle(cands)
-        picked, used = [], set()
-        for c in sorted(cands, key=lambda c: (c["ans"] in used, rng.random())):
-            if c["ans"] in used or any(abs(c["t0"] - x["t0"]) < 120 for x in picked):
-                continue
-            c["cam"] = has_camera(meta, *clip_bounds(W, c["j"], c["i"]))
-            picked.append(c); used.add(c["ans"])
-            if len(picked) == 7:
+        by_term = {}
+        for c in cands:
+            by_term.setdefault(c["ans"], []).append(c)
+        picked = []
+        for term in sorted(by_term, key=lambda t: -lift[t]):
+            for c in by_term[term]:
+                if all(abs(c["t0"] - x["t0"]) >= 60 for x in picked):
+                    c["cam"] = has_camera(meta, *clip_bounds(W, c["j"], c["i"]))
+                    picked.append(c)
+                    break
+            if len(picked) == N_TERMS:
                 break
         picked.sort(key=lambda c: c["t0"])  # follow the lecture in order
         ids = []

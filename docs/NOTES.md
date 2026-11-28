@@ -112,8 +112,18 @@ Every guess is logged anonymously (round, tier, result, response time). Planned 
    (two-proportion test).
 
 ## 7. Impact
-- **Study mode** for the Dec 9 final: 7 blanks per lecture on CS109 terms at the real moments Chris said
-  them (retrieval practice / testing effect).
+- **Study mode** for the Dec 9 final: for each of 23 lectures, 10 concept terms (ranked by lift: how much
+  more Chris says the word in that lecture than in the whole course; generic words excluded), each a blank
+  at a real moment Chris said it (retrieval practice / testing effect).
+- **Randomized experiment on learning** (`analysis/recall_experiment.py`): each player practices a RANDOM 7
+  of the 10 terms; the other 3 are held out. An end-of-session recall quiz (definition → term) covers 3
+  practiced + 3 held-out terms. Because practice is randomly assigned, the within-player difference
+  d_i = recall(practiced) − recall(held out) is a causal effect of practicing. Report: mean d with a
+  bootstrap 95% CI and a sign-flip permutation p-value (L16). Definitions in `web/data/glossary.json`.
+- **Accessibility check (honest negative result)** (`analysis/captions.py`): aligned Panopto's auto-captions
+  with our Whisper transcript (sequence alignment) over 295,264 words: 90.4% word agreement; on 10,202 uses
+  of CS109 terms they disagree only 2.2% of the time (worst: multinomial 12.5%, Poisson 12.3%, complement
+  11.9%, Bayes 10.7%, PMF 9.8%). Captions are already mostly fine, so we did NOT build a caption corrector.
 - **Surprise maps** (Lab page): where in each lecture ChrisGPT was most surprised = where concepts are
   introduced (§4.3), i.e. where to rewind.
 - **AI literacy:** players see a next-word predictor from the inside; measured with the before/after question.

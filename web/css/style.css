@@ -476,3 +476,19 @@ button, input { font-family: inherit; }
 .study-note { font-size: 15px; color: var(--soft); line-height: 1.45; margin: 6px 0 12px; }
 .study-note b { color: var(--gold); }
 @media (max-width: 760px) { .picker-list { grid-template-columns: 1fr; } }
+
+/* recall quiz */
+.recall { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 27; width: min(720px, 94vw); }
+.recall-def { font: 700 22px/1.4 var(--pixel) !important; text-shadow: none !important; margin: 6px 0 18px !important; color: var(--text); }
+.recall-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.recall-opts button {
+  font: 700 19px/1 var(--pixel); color: var(--text); background: #1b2140; border: 0; padding: 16px 14px; cursor: pointer;
+  box-shadow: inset 0 0 0 3px #2f3760; text-align: left;
+}
+.recall-opts button:hover:not(:disabled) { box-shadow: inset 0 0 0 3px var(--gold); }
+.recall-opts button.right { box-shadow: inset 0 0 0 3px var(--green); background: #10301d; color: var(--green); }
+.recall-opts button.wrong { box-shadow: inset 0 0 0 3px var(--red); background: #351417; color: var(--red); }
+.recall-opts button:disabled { cursor: default; }
+.recall-foot { font-size: 15px; color: var(--muted); margin-top: 14px; min-height: 20px; }
+.recall-foot b { color: var(--gold); }
+.inline-link { color: var(--gold); text-decoration: underline 2px; text-underline-offset: 3px; }

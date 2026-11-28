@@ -82,3 +82,31 @@ language sql security definer set search_path = public as $$
   select phase, answer, count(*) from survey group by phase, answer;
 $$;
 grant execute on function survey_stats to anon;
+
+-- study-mode recall quiz: a within-player randomized experiment (practiced vs held-out terms)
+create table if not exists quiz (
+  id         bigserial primary key,
+  day        date not null,
+  player     uuid not null,
+  lecture    text not null check (lecture ~ '^L[0-9]{2}$'),
+  term       text not null check (char_length(term) <= 24),
+  practiced  boolean not null,
+  correct    boolean not null,
+  ms         int check (ms between 0 and 600000),
+  created_at timestamptz not null default now()
+);
+alter table quiz enable row level security;
+revoke all on quiz from anon, authenticated;
+
+create or replace function log_quiz(p_day date, p_player uuid, p_lecture text, p_term text, p_practiced boolean, p_correct boolean, p_ms int)
+returns void language sql security definer set search_path = public as $$
+  insert into quiz (day, player, lecture, term, practiced, correct, ms)
+  values (p_day, p_player, p_lecture, left(p_term, 24), p_practiced, p_correct, p_ms);
+$$;
+
+create or replace function quiz_stats()
+returns table (practiced boolean, n bigint, correct bigint, players bigint)
+language sql security definer set search_path = public as $$
+  select practiced, count(*), count(*) filter (where correct), count(distinct player) from quiz group by practiced;
+$$;
+grant execute on function log_quiz, quiz_stats to anon;
