@@ -23,6 +23,8 @@ with sync_playwright() as p:
     pg.on("console", lambda m: logs.append(f"{m.type}: {m.text}") if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: logs.append(f"PAGEERROR: {e}"))
     pg.on("response", lambda r: logs.append(f"HTTP {r.status} {r.url}") if r.status >= 400 else None)
+    if not ("localhost" in BASE or "127.0.0.1" in BASE):  # live site: block all database writes (scores, guess logs)
+        pg.route("**/rest/v1/rpc/**", lambda route: route.fulfill(status=200, body="null", content_type="application/json"))
     pg.add_init_script("const _p = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ this.playbackRate = 3; return _p.call(this); };")
     pg.goto(BASE, wait_until="networkidle")
     time.sleep(1)
