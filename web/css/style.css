@@ -262,7 +262,7 @@ button, input { font-family: inherit; }
   animation: fade .3s steps(4);
 }
 @keyframes fade { from { opacity: 0; } }
-.end-wrap { width: min(1180px, 100%); max-height: 100%; display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; }
+.end-wrap { width: min(1320px, 100%); max-height: 100%; display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
 .end-left, .end-right { padding: 22px 24px; overflow: auto; max-height: calc(100vh - 48px); }
 .end-total { display: flex; align-items: center; gap: 14px; font: 40px/1 var(--arcade); color: var(--gold); margin: 14px 0 10px; text-shadow: 4px 4px 0 #000; }
 .end-total .coin { width: 22px; height: 26px; }
@@ -495,3 +495,37 @@ button, input { font-family: inherit; }
 .recall-foot { font-size: 15px; color: var(--muted); margin-top: 14px; min-height: 20px; }
 .recall-foot b { color: var(--gold); }
 .inline-link { color: var(--gold); text-decoration: underline 2px; text-underline-offset: 3px; }
+
+/* ---- end screen report: race, duel, robot ---- */
+.race svg, .robot svg { width: 100%; height: auto; display: block; margin-bottom: 16px; font: 600 12px var(--pixel); fill: var(--muted); }
+.race .gl, .robot .gl { stroke: #2d3558; stroke-width: 1; stroke-dasharray: 2 3; }
+.race .ln { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.race text.end, .robot text.lane { font: 11px var(--arcade); }
+.race .t-EASY { fill: var(--t-easy); } .race .t-MEDIUM { fill: var(--t-medium); } .race .t-HARD { fill: var(--t-hard); } .race .t-IMPOSSIBLE { fill: var(--t-impossible); }
+.duel-head { display: grid; grid-template-columns: minmax(0,1fr) 132px minmax(0,1fr); gap: 8px; padding: 0 8px; font: 11px/1 var(--arcade); color: var(--muted); margin-bottom: 6px; text-align: center; }
+.duel-head .you { color: var(--gold); text-align: left; } .duel-head .bot { color: #8fa6ff; text-align: right; }
+.duel-rows { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 4px; }
+.duel-rows li { display: grid; grid-template-columns: minmax(0,1fr) 132px minmax(0,1fr); align-items: center; gap: 8px; background: #141930; padding: 6px 8px; animation: pop .35s steps(4) both; }
+.duel-rows .mid { text-align: center; display: grid; justify-items: center; gap: 2px; }
+.duel-rows .mid b { color: var(--green); font-weight: 600; font-size: 15px; }
+.duel-rows .mid small { font-size: 11px; color: var(--muted); }
+.duel-rows .mid .chip { display: none; }
+.duel-rows .dside { display: grid; grid-template-columns: minmax(0,1fr) minmax(60px,1fr) 50px; align-items: center; gap: 6px; padding: 4px; }
+.duel-rows .dside.bot { grid-template-columns: 50px minmax(60px,1fr) minmax(0,1fr); }
+.duel-rows .dside.bot .g { order: 3; text-align: right; } .duel-rows .dside.bot .pts { order: 1; text-align: left; }
+.duel-rows .dside.bot .track { order: 2; }
+.duel-rows .dside.won { box-shadow: inset 0 0 0 2px currentColor; }
+.duel-rows .dside.you { color: var(--gold); } .duel-rows .dside.bot { color: #8fa6ff; }
+.duel-rows .g { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-rows .g small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+.duel-rows .g.right { color: var(--green); } .duel-rows .g.close { color: var(--amber); } .duel-rows .g.wrong { color: var(--red); }
+.duel-rows .dside.bot .g.wrong { color: var(--red); }
+.duel-rows .track { height: 14px; background: #0b0f20; box-shadow: inset 0 0 0 1px #2d3558; position: relative; }
+.duel-rows .track i { position: absolute; top: 0; bottom: 0; width: var(--w); background: currentColor; animation: grow .7s steps(8) both .2s; }
+.duel-rows .dside.you .track i { right: 0; } .duel-rows .dside.bot .track i { left: 0; }
+.duel-rows .pts { font: 12px/1 var(--arcade); }
+.duel-rows .dside.you .pts { text-align: right; }
+@keyframes grow { from { width: 0; } }
+.robot p { font-size: 15px; line-height: 1.45; color: var(--soft); margin: -6px 0 18px; }
+.robot b.you { color: var(--gold); } .robot b.bot { color: #8fa6ff; }
+@keyframes pop { from { opacity: 0; transform: translateY(4px); } }

@@ -70,8 +70,8 @@
       <!-- start card -->
       <section class="card start" id="start-card">
         <div class="kicker" id="start-kicker">STANFORD CS109 · DAILY</div>
-        <h1>Finish Chris's sentence.</h1>
-        <p>The clip stops right before a word. Type it before time runs out.<br />ChrisGPT guesses too. Beat it.</p>
+        <h1>Can you out-guess the AI?</h1>
+        <p>A lecture clip stops right before Chris says a word.<br />You and <b>ChrisGPT</b>, an AI trained only on Chris's lectures, both guess it.<br />Most points after 7 rounds wins.</p>
         <div class="howto">7 rounds · <b class="t-easy">EASY</b> → <b class="t-impossible">IMPOSSIBLE</b> · less time, more points</div>
         <button class="btn primary" id="start-btn">▶ PRESS START</button>
         <div class="start-links">
@@ -154,9 +154,13 @@
         <div class="cap" id="end-day">DAILY</div>
         <div class="end-total"><i class="coin"></i><span id="end-score">0</span></div>
         <div class="end-vs" id="end-vs"></div>
-        <div class="stats" id="stats"></div>
-        <div class="grid-title">ROUND BY ROUND · YOU vs CHRISGPT</div>
-        <ol class="round-strip" id="round-strip"></ol>
+        <div class="grid-title">THE RACE · POINTS AFTER EACH ROUND</div>
+        <div class="race" id="race"></div>
+        <div class="grid-title">EVERY ROUND · YOUR POINTS vs CHRISGPT'S</div>
+        <div class="duel-head"><span class="you">YOU</span><span>CHRIS SAID</span><span class="bot">CHRISGPT 🤖</span></div>
+        <ol class="duel-rows" id="duel-rows"></ol>
+        <div class="grid-title">ARE YOU A ROBOT? · HOW HIGH CHRISGPT RANKED EACH GUESS</div>
+        <div class="robot" id="robot"></div>
         <div class="end-actions">
           <button class="btn" id="share-btn">⧉ COPY RESULTS</button>
           <button class="btn primary" id="again-btn">NEXT GAME ▶</button>

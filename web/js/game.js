@@ -482,6 +482,65 @@ function startRecall() {
 // ---------- end screen ----------
 const emojiFor = (res) => (res.tier === "exact" ? "🟩" : res.tier === "close" ? "🟨" : res.points > 0 ? "🟦" : "🟥");
 
+const YOU_C = "#ffd34e", BOT_C = "#8fa6ff";
+
+// cumulative points after each round, you vs ChrisGPT (inline SVG step chart)
+function renderRace() {
+  const W = 720, H = 190, L = 44, R = 175, T = 12, B = 30;
+  let a = 0, b = 0;
+  const ys = [[0, 0], ...results.map((x) => [(a += x.points), (b += x.bot.points)])];
+  const top = Math.max(100, a, b), n = results.length;
+  const X = (i) => L + (i / n) * (W - L - R), Y = (v) => T + (1 - v / top) * (H - T - B);
+  const path = (k) => ys.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
+  const grid = [0, 0.5, 1].map((f) => { const v = Math.round(top * f); return `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtInt(v)}</text>`; }).join("");
+  const xs = rounds.map((r, i) => `<text x="${X(i + 1)}" y="${H - 10}" text-anchor="middle" class="t-${r.tier}">${tierLetter[r.tier]}${i + 1}</text>`).join("");
+  const dots = (k, c) => ys.slice(1).map((p, i) => `<circle cx="${X(i + 1)}" cy="${Y(p[k])}" r="3.5" fill="${c}"/>`).join("");
+  const lab = (k, c, txt) => `<text x="${X(n) + 8}" y="${Y(ys[n][k]) + 4 + (k ? (Math.abs(Y(a) - Y(b)) < 16 ? (b > a ? -8 : 8) : 0) : (Math.abs(Y(a) - Y(b)) < 16 ? (a >= b ? -8 : 8) : 0))}" fill="${c}" class="end">${txt} ${fmtInt(ys[n][k])}</text>`;
+  $("race").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative points: you ${a}, ChrisGPT ${b}">
+    ${grid}${xs}
+    <path d="${path(1)}" stroke="${BOT_C}" class="ln"/><path d="${path(0)}" stroke="${YOU_C}" class="ln"/>
+    ${dots(1, BOT_C)}${dots(0, YOU_C)}${lab(0, YOU_C, "YOU")}${lab(1, BOT_C, "CHRISGPT")}</svg>`;
+}
+
+// butterfly chart: your points grow left, ChrisGPT's grow right, the answer in the middle
+function renderDuel() {
+  const tcls = (j) => (j.tier === "exact" ? "right" : j.points > 0 ? "close" : "wrong");
+  $("duel-rows").innerHTML = rounds.map((r, i) => {
+    const x = results[i], full = 100 * MULT[r.tier];
+    const side = (who, j) => `<div class="dside ${who} ${x.winner === who ? "won" : ""}">
+        <span class="g ${tcls(j)}">${esc(j.word || "—")}<small>${TIERS[j.tier].label}${j.points ? " · " + TIERS[j.tier].pts + "×" + MULT[r.tier] : ""}</small></span>
+        <span class="track"><i style="--w:${(100 * j.points) / full}%"></i></span><b class="pts">${j.points ? "+" + fmtInt(j.points) : "0"}</b></div>`;
+    return `<li style="animation-delay:${i * 0.08}s">${side("you", x.you)}
+      <div class="mid"><span class="chip ${r.tier}">${tierLetter[r.tier]}</span><b>${esc(r.answer.display)}</b><small>${r.tier} · up to ${full}</small></div>
+      ${side("bot", x.bot)}</li>`;
+  }).join("");
+}
+
+// where each of your guesses sits in ChrisGPT's ranked list (log scale): robots pick #1, people don't
+function renderRobot() {
+  const W = 720, L = 130, R = 20, MAXR = 3000;
+  const X = (rank) => L + (Math.log10(Math.min(rank, MAXR)) / Math.log10(MAXR)) * (W - L - R);
+  const lanes = [
+    ["YOU", YOU_C, results.map((x, i) => (x.you.word ? x.you.rank ?? MAXR : null))],
+    ["CHRISGPT", BOT_C, results.map(() => 1)],
+    ["REAL CHRIS", "#4fe07a", rounds.map((r) => r.model.rank_answer || MAXR)],
+  ];
+  const H = 26 + lanes.length * 30;
+  const ticks = [1, 10, 100].map((t) => `<line x1="${X(t)}" x2="${X(t)}" y1="14" y2="${H - 14}" class="gl"/><text x="${X(t)}" y="10" text-anchor="middle">#${fmtInt(t)}</text>`).join("")
+    + `<text x="${X(MAXR)}" y="10" text-anchor="end">never</text>`;
+  const rows = lanes.map(([name, c, ranks], k) => { const y = 30 + k * 30;
+    return `<text x="0" y="${y + 4}" fill="${c}" class="lane">${name}</text>` + ranks.map((rk, i) => rk == null ? "" :
+      `<circle cx="${X(rk) + (k === 1 ? 0 : (i % 3 - 1) * 2)}" cy="${y + (k === 1 ? 0 : (i % 2 ? 4 : -4))}" r="5" fill="${c}" fill-opacity="${k === 1 ? 0.35 : 0.85}"><title>R${i + 1}: #${rk >= MAXR ? "never" : rk}</title></circle>`).join(""); }).join("");
+  const mine = lanes[0][2].filter((v) => v != null);
+  const gm = mine.length ? Math.exp(mine.reduce((s, v) => s + Math.log(v), 0) / mine.length) : null;
+  const same = results.filter((x) => x.you.word && x.you.rank === 1).length;
+  const chris = Math.exp(lanes[2][2].reduce((s, v) => s + Math.log(v), 0) / rounds.length);
+  const verdict = gm == null ? "No guesses, no verdict. Try typing something next game!"
+    : gm <= 2.5 ? `<b class="bot">Beep boop. 🤖</b> Your guesses were ChrisGPT's own #1 pick ${same} of ${mine.length} times. You think like a phrase-counter.`
+    : `<b class="you">Certified human. 🧠</b> Your typical guess was ChrisGPT's <b>#${Math.round(gm)}</b> choice (it agreed with you ${same} of ${mine.length} times). ChrisGPT always says its #1; real Chris's word was typically its <b>#${Math.round(chris)}</b>. People guess from meaning, the model only from which words usually come next.`;
+  $("robot").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rank of each guess in ChrisGPT's list">${ticks}${rows}</svg><p>${verdict}</p>`;
+}
+
 function showEnd() {
   phase = "end";
   if (!STUDY && day.game) localStorage.setItem("chrisgpt.played", JSON.stringify([...new Set([...played(), day.game])]));
@@ -497,22 +556,9 @@ function showEnd() {
     ? `You beat ChrisGPT 🤖 <b>${fmtInt(total)}–${fmtInt(botTotal)}</b> <span class="sub">(${rec})</span>`
     : total < botTotal ? `ChrisGPT 🤖 beat you <b class="lose">${fmtInt(botTotal)}–${fmtInt(total)}</b> <span class="sub">(${rec})</span>`
     : `Dead heat with ChrisGPT 🤖 at <b>${fmtInt(total)}</b> <span class="sub">(${rec})</span>`;
-  $("stats").innerHTML = [
-    ["Your score", fmtInt(total), `of ${fmtInt(max)} possible`],
-    ["ChrisGPT 🤖", fmtInt(botTotal), total > botTotal ? "you beat it" : total < botTotal ? "it beat you" : "tied"],
-    ["Exact words", `${exact}/${results.length}`, "bullseyes"],
-    ["Best round", `R${best + 1}`, `+${fmtInt(results[best].points)}`],
-  ].map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
-  $("round-strip").innerHTML = rounds.map((r, i) => {
-    const x = results[i];
-    const tail = r.words.slice(-4).map((w) => w.w).join(" ");
-    const cls = (j) => (j.tier === "exact" ? "right" : j.points > 0 ? "close" : "wrong");
-    return `<li><span class="chip ${r.tier}">${tierLetter[r.tier]}</span>
-      <span class="ctx">&lrm;…${esc(tail)} <b>${esc(r.answer.display)}</b>&lrm;</span>
-      <span class="g1 ${cls(x.you)}">${esc(x.guess || "—")}</span>
-      <span class="g2 ${x.bot.tier === "exact" ? "right" : ""}">🤖 ${esc(x.bot.word)}</span>
-      <span class="wl ${x.winner}">${x.winner === "you" ? "W" : x.winner === "bot" ? "L" : "T"}</span></li>`;
-  }).join("");
+  renderRace();
+  renderDuel();
+  renderRobot();
   const st = day.stats || {};
   $("how-text").innerHTML = `ChrisGPT is a <b>4-gram language model</b> built from scratch on <b>${fmtInt(st.train_words || rounds[0].model.train_words)} words</b> of Chris's lectures. It counts what he says after every 1-, 2- and 3-word phrase and blends those counts with <b>Witten-Bell smoothing</b>, fit by maximum likelihood. Every round is guessed by a copy that <b>never saw that part of the lecture</b>. On unseen lecture it averages <b>${(st.cv_bits_per_word || 6).toFixed(1)} bits of surprise per word</b>. ChatGPT works the same way, just much bigger.`;
   $("endscreen").classList.remove("hidden");
