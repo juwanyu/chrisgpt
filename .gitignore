@@ -1,5 +1,5 @@
 # raw lecture material stays local (transcripts, audio, frames, screenshots, play logs)
-data/
+/data/
 results/*.png
 __pycache__/
 *.pyc
