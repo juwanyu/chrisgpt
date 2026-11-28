@@ -174,3 +174,12 @@ body.lab { overflow: auto; height: auto; min-height: 100%; }
 .scale .row span { grid-row: span 2; font: 600 14px/1 var(--pixel); color: var(--soft); }
 @media (max-width: 760px) { .bots { grid-template-columns: repeat(3, 1fr); } .same-job { grid-template-columns: 1fr; } }
 .scale .row b { text-align: left; } .scale .cap-note, .same-job .cap-note { text-align: left; }
+
+/* phones: keep a way back to the game; drop the in-page section links */
+@media (max-width: 900px) {
+  .lab-nav { padding: 10px 12px; }
+  .lab-nav .nav-links { display: flex; gap: 6px; flex-wrap: nowrap; }
+  .lab-nav .nav-links a[href^="#"] { display: none; }
+  .lab-nav .nav-links a { font-size: 13px; padding: 8px 10px; background: #1b2036; box-shadow: inset 0 0 0 2px #2d3558; white-space: nowrap; }
+  .lab-nav .nav-links a.play { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+}

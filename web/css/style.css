@@ -149,7 +149,14 @@ button, input { font-family: inherit; }
 .card em { color: var(--gold); font-style: normal; }
 
 .start { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 86%); text-align: center; padding: 28px 30px 26px; }
-.start p { font-size: 20px; margin-bottom: 16px; }
+.start { background: #10141fFA; }
+.start .kicker { margin-bottom: 16px; }
+.start h1 { font-size: 28px; margin-bottom: 18px; }
+.start p { font-size: 20px; margin: 0 0 6px; color: var(--text); text-wrap: balance; }
+.start p.start-sub { font-size: 16px; color: var(--muted); margin-bottom: 22px; }
+.start .ladder { margin: 0 0 22px; }
+.start .ladder span { text-align: center; }
+.start .btn.primary { min-width: 240px; }
 .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 20px; }
 .ladder span { font: 700 14px/1 var(--pixel); padding: 10px 6px 9px; background: #1f2540; box-shadow: inset 0 0 0 2px currentColor; letter-spacing: 1px; }
 .ladder small { display: block; font: 600 12px/1 var(--pixel); color: var(--soft); margin-top: 6px; letter-spacing: 0; }
@@ -577,3 +584,132 @@ button, input { font-family: inherit; }
 .how summary:hover { color: var(--gold); }
 .how .work { margin-top: 6px; }
 .rules { width: 100%; box-sizing: border-box; }
+.start .ladder small { font-size: 14px; margin-top: 7px; }
+
+/* =====================================================================
+   PHONE LAYOUT (≤ 760px). Kept last so it wins over the desktop rules.
+   ===================================================================== */
+.nav-links i { font-style: normal; }
+@media (max-width: 760px) {
+  :root { --stage-w: calc(100vw - 16px); --px: 3px; }
+  html, body { overflow-x: hidden; }
+  body { overflow-y: auto; }
+
+  /* nav: a 4-tab bar, icon over a one-line label, all equal width */
+  .site-nav { height: 54px; padding: 0 4px; }
+  .site-nav .nav-links { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+  .site-nav .nav-links a, .site-nav .nav-links button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    height: 54px; padding: 0 2px; font-size: 11px; letter-spacing: .3px; white-space: nowrap; text-align: center;
+  }
+  .site-nav .nav-links i { font-size: 15px; line-height: 1; }
+  .site-nav .nav-links .long { display: none; }
+  .site-nav .nav-links .on { box-shadow: inset 0 -3px 0 var(--gold); }
+
+  /* game column */
+  .app { height: auto; min-height: calc(100vh - 54px); width: var(--stage-w); align-content: start; gap: 8px; padding: 10px 0 70px; }
+
+  /* HUD: logo + pips on top, then lecture | score as two equal boxes */
+  .hud { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .hud-mid { grid-column: 1 / -1; order: -1; }
+  .hud-mid .logo { font-size: 18px; }
+  .pips { margin: 8px 0 6px; }
+  .pip-label { font-size: 11px; letter-spacing: 1.5px; }
+  .hud-box { min-width: 0; padding: 9px 12px 11px; align-self: stretch; }
+  .hud-box .cap { font-size: 10px; letter-spacing: 1.5px; margin-bottom: 6px; }
+  .hud-box .big { font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+  .hud-box .score { font-size: 14px; }
+  .record { font-size: 11px; margin-top: 6px; white-space: nowrap; }
+
+  /* stage overlays scaled to a ~170px-tall scene */
+  .cam-tag { font-size: 7px; top: -13px; padding: 2px 4px; gap: 3px; }
+  .cam-tag b { width: 4px; height: 4px; }
+  .rec { font-size: 8px; left: 4px; top: 4px; padding: 3px 5px; }
+  .banner { padding: 10px 18px 12px; width: max-content; max-width: 92%; }
+  .banner-round { font-size: 11px; letter-spacing: 2px; }
+  .banner-tier { font-size: 18px; margin: 7px 0 6px; text-shadow: 3px 3px 0 #000; }
+  .banner-place { font-size: 12px; letter-spacing: 2px; margin-bottom: 4px; }
+  .banner-sub { font-size: 12px; }
+
+  /* caption: full width, 4 lines, no side label */
+  .caption-bar { grid-template-columns: 1fr; padding: 10px 14px 12px; height: auto; min-height: calc(4 * 1.45 * 17px + 24px); overflow: visible; }
+  .speaker { display: none; }
+  .caption { font-size: 17px; }
+  .blank input { width: 8ch; }
+
+  /* controls: timer + button on one row, status text full width under them */
+  .controls { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "timer btn" "status status"; gap: 8px; }
+  .timer { grid-area: timer; width: auto; padding: 9px 12px 11px; gap: 10px; }
+  .timer b { font-size: 16px; }
+  #submit-btn { grid-area: btn; padding: 12px 14px 14px; font-size: 14px; }
+  .status { grid-area: status; font-size: 15px; line-height: 1.35; padding: 0 4px; }
+
+  .btn { font-size: 14px; padding: 12px 14px 14px; }
+
+  /* start / picker / recall cards */
+  .start, .picker, .recall { width: calc(100vw - 20px); max-height: calc(100vh - 80px); padding: 22px 16px 20px; }
+  .card h1 { font-size: 17px; }
+  .start p { font-size: 17px; }
+  .recall-def { font-size: 18px !important; }
+  .recall-opts { grid-template-columns: 1fr; }
+  .recall-opts button { font-size: 17px; padding: 14px 12px; }
+
+  /* result card: full-screen sheet, one column, scrolls */
+  .result {
+    inset: 8px; top: 8px; left: 8px; transform: none; width: auto; max-height: none;
+    grid-template-columns: 1fr; gap: 18px; padding: 18px 14px 16px; overflow-y: auto;
+    animation: fade .25s steps(4);
+  }
+  .verdict { font-size: 14px; white-space: normal; }
+  .said { font-size: 17px; }
+  .duel { grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr); gap: 4px; }
+  .side { padding: 10px; }
+  .side .gw { font-size: 18px; }
+  .side .pts { font-size: 12px; }
+  .rules li { grid-template-columns: 14px minmax(0, 1fr) 50px; padding: 6px; }
+  .rules li .mk { grid-column: 1; grid-row: 1; } .rules li .nm { grid-column: 2; grid-row: 1; }
+  .rules li .dt { grid-column: 2 / 4; grid-row: 2; }
+  .rules li .pt { grid-column: 3; grid-row: 1; font-size: 11px; }
+  .formula .big { font-size: 13px; }
+  .bars li, .bars.mean li { grid-template-columns: 14px minmax(0, 92px) 1fr 58px; gap: 6px; font-size: 15px; }
+  .bars .pc { font-size: 13px; white-space: nowrap; }
+  .work li { grid-template-columns: 1fr; gap: 2px; }
+  .work li > span:first-child { white-space: normal; }
+  .result-actions { position: sticky; bottom: -16px; margin: 14px -14px -16px; padding: 10px 14px 14px; background: #121729; box-shadow: 0 -2px 0 #262c45; }
+  .result-actions .btn { flex: 1; }
+
+  /* end screen: page-like scroll, stacked panels */
+  .endscreen { padding: 62px 8px 70px; overflow-y: auto; place-items: start center; }
+  .end-wrap { grid-template-columns: 1fr; gap: 10px; max-height: none; }
+  .end-left, .end-right { max-height: none; overflow: visible; padding: 18px 14px; }
+  .end-total { font-size: 30px; }
+  .end-vs { font-size: 16px; }
+  .grid-title { font-size: 11px; line-height: 1.4; letter-spacing: 1.5px; }
+  .duel-head { grid-template-columns: 1fr 1fr; padding: 0 4px; font-size: 10px; }
+  .duel-head span:nth-child(2) { display: none; }
+  .duel-head span { white-space: nowrap; }
+  .duel-rows li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "mid mid" "you bot"; gap: 6px; padding: 8px 6px; }
+  .duel-rows .mid { grid-area: mid; grid-auto-flow: column; justify-content: center; align-items: baseline; gap: 8px; }
+  .duel-rows .dside.you { grid-area: you; } .duel-rows .dside.bot { grid-area: bot; }
+  .duel-rows .dside.you, .duel-rows .dside.bot { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 10px; gap: 4px 6px; }
+  .duel-rows .dside .g { grid-column: 1; grid-row: 1; order: 0 !important; text-align: left !important; font-size: 14px; }
+  .duel-rows .dside .pts { grid-column: 2; grid-row: 1; order: 0 !important; text-align: right !important; font-size: 10px; }
+  .duel-rows .dside .track { grid-column: 1 / -1; grid-row: 2; order: 0 !important; height: 10px; }
+  .duel-rows .dside.you .track i { right: auto; left: 0; }
+  .duel-rows .g small { white-space: normal; line-height: 1.2; }
+  .robot p { font-size: 14px; }
+  .end-actions .btn { flex: 1; }
+  .lb li { grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 8px; font-size: 15px; }
+  .lb-form input { min-width: 0; font-size: 16px; }
+
+  body:has(#result-card:not(.hidden)) .mute { display: none; }
+  .mute { width: 36px; height: 36px; right: 10px; bottom: 10px; font-size: 16px; }
+  .toast { width: max-content; max-width: calc(100vw - 24px); bottom: 56px; }
+
+  /* boot screen */
+  .boot-inner { padding: 26px 16px 22px; width: 100%; }
+  .boot-kicker { font-size: 11px; letter-spacing: 2px; line-height: 1.5; margin-bottom: 18px; }
+  .boot-logo { font-size: clamp(30px, 10vw, 44px); letter-spacing: 2px; }
+  .boot-tag { font-size: 16px; line-height: 1.35; margin: 18px 0 26px; }
+  .boot-credit { font-size: 13px; padding: 0 12px; bottom: 14px; }
+}
