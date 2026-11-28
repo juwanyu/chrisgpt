@@ -1,4 +1,12 @@
-// ChrisGPT scoring: the same rules for you and for ChrisGPT. Base points (0-100), then x difficulty.
+// ChrisGPT scoring. One score: points = CLOSENESS (0-100%) x WORD VALUE.
+//
+// WORD VALUE: how surprised ChrisGPT was by the word Chris actually said, before the reveal.
+//   bits  = -log2 P_ChrisGPT(chris's word | clip)        (surprisal, L18)
+//   value = min(120, 10 + 10 * bits)
+//   "turns" at 86% -> 0.2 bits -> 12 pts.  A 1% word -> 6.6 bits -> 76 pts.  1 in 1000 -> 110 pts.
+//   Predictable words are cheap, words only a human who knows Chris would get are worth a lot.
+//
+// CLOSENESS: the best rule that applies to your guess (as a % of the word's value).
 //
 //   EXACT              100  the word Chris said ("0" = "zero", any capitalization/punctuation)
 //   SAME WORD           80  same word, different form ("variable" for "variables")
@@ -11,11 +19,15 @@
 //   FITS THE SENTENCE   25  ChrisGPT ranks it top 10 here AND the context makes it >= 2x likelier
 //                           than usual (lift = P(word | clip) / P(word); so "the" never counts)
 //   MISS                 0  function words ("the", "and", "we") never earn meaning points
-//   You get the best rule that applies.  x difficulty: EASY x1, MEDIUM x2, HARD x3, IMPOSSIBLE x5
 //
-// ChrisGPT's guess is simply its most likely word (argmax P(word | clip)); it never sees the answer.
+// ChrisGPT isn't an opponent. Its guess (argmax P(word | clip), made without seeing the answer) is
+// judged by the same rules only so we can tell you when you OUT-GUESSED it (got closer than it did).
 
-export const MULT = { EASY: 1, MEDIUM: 2, HARD: 3, IMPOSSIBLE: 5 };
+export const VALUE_MIN = 10, VALUE_PER_BIT = 10, VALUE_MAX = 120;
+export const answerP = (round) => round.model.p_answer ?? round.model.p_unseen;
+export const wordBits = (round) => -Math.log2(answerP(round));
+export const wordValue = (round) => Math.min(VALUE_MAX, Math.round(VALUE_MIN + VALUE_PER_BIT * wordBits(round)));
+export const pointsFor = (closeness, round) => Math.round((closeness * wordValue(round)) / 100);
 export const TIERS = {
   exact: { pts: 100, label: "EXACT", cls: "g" },
   close: { pts: 80, label: "SAME WORD", cls: "g" },
@@ -106,11 +118,11 @@ function judge(word, round) {
 }
 
 export function scoreGuess(raw, round) {
-  const mult = MULT[round.tier] ?? 1;
+  const value = wordValue(round), bits = wordBits(round);
   const you = judge(normalize(raw), round);
   const bot = judge(round.model.top[0].w, round);
-  you.points = you.base * mult;
-  bot.points = bot.base * mult;
-  const winner = you.points > bot.points ? "you" : bot.points > you.points ? "bot" : "tie";
-  return { guess: you.word, tier: you.tier, points: you.points, mult, you, bot, winner };
+  you.points = pointsFor(you.base, round);
+  bot.points = pointsFor(bot.base, round);
+  const outguessed = you.base > 0 && you.base > bot.base; // you got closer to Chris's word than ChrisGPT did
+  return { guess: you.word, tier: you.tier, points: you.points, closeness: you.base, value, bits, you, bot, outguessed };
 }

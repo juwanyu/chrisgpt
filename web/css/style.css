@@ -1,3 +1,5 @@
+/* Pixelify Sans draws 2 like 8 at small sizes, so digits come from VT323 (digits-only subset) */
+@font-face { font-family: "PixelDigits"; src: url("../fonts/vt323-digits.woff2") format("woff2"); unicode-range: U+0030-0039; size-adjust: 125%; font-display: block; }
 :root {
   --ink: #121624;
   --panel: #1b2033;
@@ -19,7 +21,7 @@
   --px: 4px;
   --stage-w: min(1500px, calc(100vw - 40px), calc((100vh - 376px) * 2.1818));
   --arcade: "Press Start 2P", monospace;
-  --pixel: "Pixelify Sans", monospace;
+  --pixel: "PixelDigits", "Pixelify Sans", monospace;
 }
 
 * { box-sizing: border-box; }
@@ -713,3 +715,10 @@ button, input { font-family: inherit; }
   .boot-tag { font-size: 16px; line-height: 1.35; margin: 18px 0 26px; }
   .boot-credit { font-size: 13px; padding: 0 12px; bottom: 14px; }
 }
+
+/* single-score reveal: closeness × word value */
+.side.val .who { color: #9fb2ff; }
+.side.val .gw { color: var(--gold); }
+.side.val .why b { color: var(--soft); }
+.side.val .why .beat { color: var(--gold); }
+.verdict.b { color: #7fb2ff; }

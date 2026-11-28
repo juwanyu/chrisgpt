@@ -43,7 +43,7 @@ with sync_playwright() as p:
             time.sleep(3.2); pg.screenshot(path=str(out / f"{tag}_1_timer.png"))
         pg.wait_for_selector("#result-card:not(.hidden)", timeout=10000)
         time.sleep(1.6)
-        if k in (0, 2, 6):
+        if k in (0, 1, 2, 3):
             pg.screenshot(path=str(out / f"{tag}_2_result_r{k+1}.png"))
         print(f"R{k+1} {r['tier']:10s} guess={g!r:16} answer={r['answer']['norm']!r:12} score={pg.inner_text('#score')}")
         pg.click("#next-btn")

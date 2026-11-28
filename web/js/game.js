@@ -1,7 +1,7 @@
 import { startBootFx } from "./bootfx.js";
 import { makeScene } from "./scene.js";
 import { sfx, sound } from "./sfx.js";
-import { scoreGuess, normalize, MULT, TIERS, meaningPts, MEANING_MAX, MEANING_N } from "./scoring.js";
+import { scoreGuess, normalize, TIERS, meaningPts, MEANING_MAX, MEANING_N, wordValue, pointsFor, VALUE_MAX } from "./scoring.js";
 import { getBoard, submitScore, logGuess, logQuiz, quizStats } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -27,7 +27,7 @@ const PLAYER = (/^[0-9a-f-]{36}$/.test(localStorage.getItem("chrisgpt.player") |
   return id;
 })();
 
-let day, rounds = [], idx = 0, total = 0, botTotal = 0, results = [];
+let day, rounds = [], idx = 0, total = 0, results = [];
 let controls = [], glossary = {}, recallResults = [];
 let phase = "title", wordEls = [], blankEl, input, raf, timerRaf, guessStart = 0;
 
@@ -36,11 +36,9 @@ const fmtInt = (n) => Math.round(n).toLocaleString();
 const fmtP = (p) => (p >= 0.995 ? ">99%" : p >= 0.01 ? Math.round(p * 100) + "%" : p >= 0.001 ? (p * 100).toFixed(1) + "%" : "1 in " + fmtInt(1 / p));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const wins = () => ({
-  you: results.filter((x) => x.winner === "you").length,
-  bot: results.filter((x) => x.winner === "bot").length,
-  tie: results.filter((x) => x.winner === "tie").length,
-});
+const outguessed = () => results.filter((x) => x?.outguessed).length;
+const maxPoints = () => rounds.reduce((s, r) => s + wordValue(r), 0);
+const fmtBits = (b) => (b < 10 ? b.toFixed(1) : Math.round(b));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function toast(msg) {
@@ -155,12 +153,14 @@ async function load() {
     $("day-label").textContent = `STUDY · LECTURE ${lec.num}`;
     $("start-kicker").textContent = `STUDY MODE · LECTURE ${lec.num}: ${lec.title.toUpperCase()}`;
     document.querySelector("#start-card h1").textContent = "Fill in the key terms.";
-    document.querySelector("#start-card p").innerHTML = `7 CS109 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them. First letter shown. ChrisGPT plays too.`;
+    document.querySelector("#start-card p").innerHTML = `7 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them.`;
+    document.querySelector("#start-card .start-sub").textContent = "First letter shown. ChrisGPT plays too.";
+    $("start-ladder").classList.add("hidden");
     $("nav-play").classList.remove("on"); $("study-open").classList.add("on");
   } else {
     const n = played().length;
     $("day-label").textContent = `GAME #${gameNo} OF ${GAMES.length}`;
-    $("start-kicker").textContent = n ? `STANFORD CS109 · GAME #${gameNo} · YOU'VE PLAYED ${n}` : `STANFORD CS109 · GAME #${gameNo}`;
+    $("start-kicker").textContent = n ? `CS109 · GAME #${gameNo} · ${n} PLAYED` : `CS109 · GAME #${gameNo}`;
   }
   setRound(0);
   boot.finish();
@@ -174,7 +174,8 @@ function renderHud() {
   }).join("");
   const r = rounds[idx];
   $("pip-label").textContent = phase === "title" ? `${rounds.length} ROUNDS · EASY → IMPOSSIBLE` : `ROUND ${idx + 1} OF ${rounds.length} · ${r.tier}`;
-  $("record").innerHTML = `ChrisGPT 🤖 <b>${fmtInt(botTotal)}</b>`;
+  const k = outguessed();
+  $("record").innerHTML = k ? `out-guessed 🤖 <b>${k}×</b>` : "rarer words pay more";
 }
 
 function setRound(i) {
@@ -220,7 +221,7 @@ async function introThenPlay(fromRound) {
     const t = $("banner-tier");
     t.textContent = r.tier; t.className = "banner-tier t-" + r.tier.toLowerCase();
     $("banner-place").textContent = placeName;
-    $("banner-sub").textContent = `~${CONTEXT_S[r.tier]} seconds of Chris · points ×${MULT[r.tier]}`;
+    $("banner-sub").textContent = `~${CONTEXT_S[r.tier]} seconds of Chris · worth up to ${wordValue(r)} pts`;
     b.classList.remove("hidden"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
     scene.state.mood = "intro";
   });
@@ -357,7 +358,6 @@ function submit(timedOut = false) {
 
   countUp($("score"), total, total + res.points);
   total += res.points;
-  botTotal += res.bot.points;
   renderHud();
   playReveal(() => showResult(res, r));
 }
@@ -390,14 +390,24 @@ function countUp(el, from, to, dur = 700) {
   requestAnimationFrame(step);
 }
 
-function fillSide(who, j, res) {
-  const t = TIERS[j.tier];
-  $(`${who}-word`).textContent = j.word ? `“${j.word}”` : (res.timedOut && who === "you" ? "time ran out" : "—");
-  const tier = $(`${who}-tier`);
+function fillGuess(res) {
+  const j = res.you, t = TIERS[j.tier];
+  $("you-word").textContent = j.word ? `“${j.word}”` : (res.timedOut ? "time ran out" : "—");
+  const tier = $("you-tier");
   tier.textContent = t.label; tier.className = "tier " + t.cls;
-  $(`${who}-why`).textContent = j.tier === "exact" ? "" : j.why;
-  $(`${who}-pts`).textContent = `+${j.points}`;
-  $(`side-${who}`).classList.toggle("win", res.winner === who);
+  $("you-why").textContent = j.tier === "exact" ? "" : j.why;
+  $("you-pts").textContent = `${j.base}% close`;
+}
+
+function fillValue(res, r) {
+  const p = r.model.p_answer;
+  $("val-pts").textContent = `${res.value} pts`;
+  $("val-why").innerHTML = `ChrisGPT gave “${esc(r.answer.norm)}” <b>${fmtP(p)}</b> → ${fmtBits(res.bits)} bits of surprise`;
+  const b = res.bot;
+  $("val-bot").innerHTML = res.outguessed
+    ? `<b class="beat">🏆 You out-guessed ChrisGPT</b> (it said “${esc(b.word)}”)`
+    : `ChrisGPT guessed “${esc(b.word)}”${b.tier === "exact" ? " ✓" : ""}`;
+  $("side-val").classList.toggle("win", res.outguessed);
 }
 
 function workRows(r) {
@@ -434,16 +444,14 @@ function renderRules(res, r) {
       <span class="dt">${esc(x.detail)}</span>
       <span class="pt">${x.ok ? x.pts : "0"}<small>/${max.replace("up to ", "")}</small></span></li>`;
   }).join("");
-  const b = res.bot;
-  $("formula").innerHTML = `<span>You: <em>${j.base}</em> × ${r.tier} <em>×${res.mult}</em> = <em class="big">+${fmtInt(res.points)}</em></span>
-    <span class="bot">ChrisGPT: ${b.base} × ${res.mult} = <b>+${fmtInt(b.points)}</b></span>`;
+  $("formula").innerHTML = `<span><em>${j.base}%</em> close × <em>${res.value}</em> pts word value</span><span>= <em class="big">+${fmtInt(res.points)}</em></span>`;
 }
 
 // meaning map: the words Chris uses most like his word, with what each would have scored
 function renderMeaning(res, r) {
   const ans = r.answer.norm, near = r.meaning?.near || [];
   const j = res.you, g = j.word;
-  $("mean-title").innerHTML = `WORDS CHRIS USES LIKE “${esc(ans)}” · WHAT EACH WOULD SCORE`;
+  $("mean-title").innerHTML = `WORDS CHRIS USES LIKE “${esc(ans)}” · WHAT EACH WOULD EARN`;
   if (!near.length) { $("mean-bars").innerHTML = ""; $("mean-note").textContent = `“${ans}” is a filler word, so only the exact word counts.`; return; }
   const rows = near.slice(0, 6).map(([w, c], i) => ({ w, c, rank: i + 1 }));
   if (j.mrank > 6) rows.push({ w: near[j.mrank - 1][0], c: j.cos, rank: j.mrank });
@@ -452,28 +460,28 @@ function renderMeaning(res, r) {
     <li class="${t.w === g || t.w === res.bot.word ? "you" : ""} ${t.rank > 6 ? "gap" : ""}">
       <span class="rk">${t.rank}</span><span class="w">${esc(t.w)}${t.w === g ? " ← you" : t.w === res.bot.word ? " ← 🤖" : ""}</span>
       <span class="bar"><i data-w="${Math.max(2, (t.c / max) * 100)}"></i></span>
-      <span class="pc">${meaningPts(t.rank)} pts</span>
+      <span class="pc">${pointsFor(meaningPts(t.rank), r)} pts</span>
     </li>`).join("");
   requestAnimationFrame(() => $("mean-bars").querySelectorAll("i").forEach((i) => (i.style.width = i.dataset.w + "%")));
   let note;
   if (!g) note = "";
   else if (j.tier === "exact" || j.tier === "close") note = `You got the word itself, so meaning doesn't matter here.`;
   else if (j.mrank) note = `<b>Why “${esc(g)}” is close:</b> in Chris's lectures, both words show up near <b>${(j.shared || []).map(esc).join(", ") || "the same words"}</b>.
-    It's the <b>#${j.mrank}</b> closest of ${fmtInt(near.length)} words → ${MEANING_MAX} × (1 − ln ${j.mrank} / ln ${MEANING_N + 1}) = <b>${meaningPts(j.mrank)}</b>.`;
+    It's the <b>#${j.mrank}</b> closest of ${fmtInt(near.length)} words → ${MEANING_MAX} × (1 − ln ${j.mrank} / ln ${MEANING_N + 1}) = <b>${meaningPts(j.mrank)}%</b> close.`;
   else note = `<b>“${esc(g)}”</b> isn't among the ${MEANING_N} words Chris uses most like “${esc(ans)}”${j.seen ? "" : " (he never said it)"}, so it gets no meaning points.`;
   $("mean-note").innerHTML = note + ` <span class="dim">Bar = how often the two words share the same neighbours (cosine of PMI counts, L2).</span>`;
 }
 
 function showResult(res, r) {
   const v = $("verdict");
-  v.textContent = res.winner === "you" ? "YOU WIN THE ROUND!" : res.winner === "bot" ? "CHRISGPT WINS" : "TIE ROUND";
-  v.className = "verdict " + res.winner;
+  v.textContent = res.points > 0 ? `+${fmtInt(res.points)} POINTS` : "NO POINTS";
+  v.className = "verdict " + TIERS[res.tier].cls;
   $("said-word").textContent = `“${r.answer.display}”`;
-  fillSide("you", res.you, res);
-  fillSide("bot", res.bot, res);
+  fillGuess(res);
+  fillValue(res, r);
   renderRules(res, r);
   renderMeaning(res, r);
-  $("lock-note").innerHTML = `🔒 <b>ChrisGPT didn't know the answer either.</b> It locked in its guess before the reveal, using only the words in this clip and ${fmtInt(r.model.train_words)} words of Chris's <i>other</i> lectures. Its guess is scored by the exact same rules as yours.`;
+  $("lock-note").innerHTML = `🔒 <b>ChrisGPT didn't know the answer either.</b> It locked in its prediction before the reveal, using only the words in this clip and ${fmtInt(r.model.train_words)} words of Chris's <i>other</i> lectures. The less likely it thought Chris's word was, the more the word is worth.`;
 
   const top = r.model.top, max = top[0].p;
   const shown = top.slice();
@@ -489,7 +497,7 @@ function showResult(res, r) {
   $("next-btn").textContent = idx + 1 < rounds.length ? "NEXT ROUND ▶" : "SEE RESULTS ▶";
   $("result-card").classList.remove("hidden");
   $("next-btn").focus();
-  statusEl.innerHTML = res.winner === "you" ? "You out-guessed the model." : res.winner === "bot" ? "ChrisGPT takes this one." : "Dead even.";
+  statusEl.innerHTML = res.outguessed ? "You out-guessed the model." : res.points > 0 ? `+${fmtInt(res.points)} points.` : "No points this round.";
 }
 
 // ---------- study mode: recall quiz (practiced vs held-out terms) ----------
@@ -541,35 +549,20 @@ const emojiFor = (res) => (res.tier === "exact" ? "🟩" : res.tier === "close" 
 
 const YOU_C = "#ffd34e", BOT_C = "#8fa6ff";
 
-// cumulative points after each round, you vs ChrisGPT (inline SVG step chart)
-function renderRace() {
-  const W = 720, H = 190, L = 44, R = 175, T = 12, B = 30;
-  let a = 0, b = 0;
-  const ys = [[0, 0], ...results.map((x) => [(a += x.points), (b += x.bot.points)])];
-  const top = Math.max(100, a, b), n = results.length;
-  const X = (i) => L + (i / n) * (W - L - R), Y = (v) => T + (1 - v / top) * (H - T - B);
-  const path = (k) => ys.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
-  const grid = [0, 0.5, 1].map((f) => { const v = Math.round(top * f); return `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtInt(v)}</text>`; }).join("");
-  const xs = rounds.map((r, i) => `<text x="${X(i + 1)}" y="${H - 10}" text-anchor="middle" class="t-${r.tier}">${tierLetter[r.tier]}${i + 1}</text>`).join("");
-  const dots = (k, c) => ys.slice(1).map((p, i) => `<circle cx="${X(i + 1)}" cy="${Y(p[k])}" r="3.5" fill="${c}"/>`).join("");
-  const lab = (k, c, txt) => `<text x="${X(n) + 8}" y="${Y(ys[n][k]) + 4 + (k ? (Math.abs(Y(a) - Y(b)) < 16 ? (b > a ? -8 : 8) : 0) : (Math.abs(Y(a) - Y(b)) < 16 ? (a >= b ? -8 : 8) : 0))}" fill="${c}" class="end">${txt} ${fmtInt(ys[n][k])}</text>`;
-  $("race").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative points: you ${a}, ChrisGPT ${b}">
-    ${grid}${xs}
-    <path d="${path(1)}" stroke="${BOT_C}" class="ln"/><path d="${path(0)}" stroke="${YOU_C}" class="ln"/>
-    ${dots(1, BOT_C)}${dots(0, YOU_C)}${lab(0, YOU_C, "YOU")}${lab(1, BOT_C, "CHRISGPT")}</svg>`;
-}
-
-// butterfly chart: your points grow left, ChrisGPT's grow right, the answer in the middle
+// every round: your points (out of the word's value) | the answer | the word's value (how surprising it was)
 function renderDuel() {
   const tcls = (j) => (j.tier === "exact" ? "right" : j.points > 0 ? "close" : "wrong");
   $("duel-rows").innerHTML = rounds.map((r, i) => {
-    const x = results[i], full = 100 * MULT[r.tier];
-    const side = (who, j) => `<div class="dside ${who} ${x.winner === who ? "won" : ""}">
-        <span class="g ${tcls(j)}">${esc(j.word || "—")}<small>${TIERS[j.tier].label}${j.points ? " · " + j.base + "×" + MULT[r.tier] : ""}</small></span>
-        <span class="track"><i style="--w:${(100 * j.points) / full}%"></i></span><b class="pts">${j.points ? "+" + fmtInt(j.points) : "0"}</b></div>`;
-    return `<li style="animation-delay:${i * 0.08}s">${side("you", x.you)}
-      <div class="mid"><span class="chip ${r.tier}">${tierLetter[r.tier]}</span><b>${esc(r.answer.display)}</b><small>${r.tier} · up to ${full}</small></div>
-      ${side("bot", x.bot)}</li>`;
+    const x = results[i], v = wordValue(r);
+    const you = `<div class="dside you ${x.outguessed ? "won" : ""}">
+        <span class="g ${tcls(x.you)}">${esc(x.you.word || "—")}<small>${TIERS[x.you.tier].label}${x.you.base ? " · " + x.you.base + "%" : ""}${x.outguessed ? " · 🏆" : ""}</small></span>
+        <span class="track"><i style="--w:${(100 * x.points) / v}%"></i></span><b class="pts">${x.points ? "+" + fmtInt(x.points) : "0"}</b></div>`;
+    const val = `<div class="dside bot">
+        <span class="g">${fmtP(r.model.p_answer)}<small>ChrisGPT's odds</small></span>
+        <span class="track"><i style="--w:${(100 * v) / VALUE_MAX}%"></i></span><b class="pts">${v}</b></div>`;
+    return `<li style="animation-delay:${i * 0.08}s">${you}
+      <div class="mid"><span class="chip ${r.tier}">${tierLetter[r.tier]}</span><b>${esc(r.answer.display)}</b><small>${r.tier}</small></div>
+      ${val}</li>`;
   }).join("");
 }
 
@@ -604,16 +597,11 @@ function showEnd() {
   $("result-card").classList.add("hidden");
   const exact = results.filter((x) => x.tier === "exact").length;
   const best = results.reduce((b, x, i) => (x.points > results[b].points ? i : b), 0);
-  const w = wins();
-  const max = rounds.reduce((s, r) => s + 100 * MULT[r.tier], 0);
+  const max = maxPoints(), k = outguessed();
   $("end-day").textContent = $("day-label").textContent;
   countUp($("end-score"), 0, total, 1100);
-  const rec = `won ${w.you}, lost ${w.bot}, tied ${w.tie} rounds`;
-  $("end-vs").innerHTML = total > botTotal
-    ? `You beat ChrisGPT 🤖 <b>${fmtInt(total)}–${fmtInt(botTotal)}</b> <span class="sub">(${rec})</span>`
-    : total < botTotal ? `ChrisGPT 🤖 beat you <b class="lose">${fmtInt(botTotal)}–${fmtInt(total)}</b> <span class="sub">(${rec})</span>`
-    : `Dead heat with ChrisGPT 🤖 at <b>${fmtInt(total)}</b> <span class="sub">(${rec})</span>`;
-  renderRace();
+  $("end-vs").innerHTML = `out of <b>${fmtInt(max)}</b> possible · ${exact}/${rounds.length} exact`
+    + (k ? ` · <b>🏆 out-guessed ChrisGPT ${k}×</b>` : "");
   renderDuel();
   renderRobot();
   const st = day.stats || {};
@@ -641,17 +629,15 @@ function showEnd() {
     }).catch(() => {});
     return;
   }
-  scene.state.mood = total >= botTotal ? "cheer" : "sad";
+  scene.state.mood = total >= max / 4 ? "cheer" : "sad";
   statusEl.innerHTML = "";
   loadBoard();
 }
 
 function renderBoard(data, note) {
-  const rows = (data?.entries || []).map((e) => ({ ...e, bot: false }));
-  rows.push({ name: "ChrisGPT 🤖", score: botTotal, exact: results.filter((x) => x.bot.tier === "exact").length, bot: true });
-  rows.sort((a, b) => b.score - a.score);
+  const rows = (data?.entries || []).slice().sort((a, b) => b.score - a.score);
   $("lb").innerHTML = rows.slice(0, 12).map((e, i) => `
-    <li class="${e.you ? "you" : ""} ${e.bot ? "bot" : ""}"><span class="r">${i + 1}</span>
+    <li class="${e.you ? "you" : ""}"><span class="r">${i + 1}</span>
       <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/${rounds.length} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("");
   $("lb-count").textContent = data ? `${data.total} player${data.total === 1 ? "" : "s"} today` : "";
   const mine = data?.entries?.some((e) => e.you);
@@ -662,7 +648,7 @@ function renderBoard(data, note) {
 async function loadBoard() {
   const saved = localStorage.getItem("chrisgpt.name");
   if (saved && !STUDY) { // returning player: post this game automatically (only your best game of the day counts)
-    try { renderBoard(await submitScore(today(), PLAYER, saved, total, results.filter((x) => x.tier === "exact").length, wins().you), `Posted as ${saved}. Only your best game today counts.`); return; }
+    try { renderBoard(await submitScore(today(), PLAYER, saved, total, results.filter((x) => x.tier === "exact").length, outguessed()), `Posted as ${saved}. Only your best game today counts.`); return; }
     catch {}
   }
   try { renderBoard(await getBoard(today(), PLAYER)); }
@@ -677,15 +663,15 @@ $("lb-form").addEventListener("submit", async (e) => {
   $("lb-submit").disabled = true;
   try {
     const exact = results.filter((x) => x.tier === "exact").length;
-    renderBoard(await submitScore(today(), PLAYER, name, total, exact, wins().you), `Posted as ${name}. Play more games: only your best today counts.`); sfx.coin();
+    renderBoard(await submitScore(today(), PLAYER, name, total, exact, outguessed()), `Posted as ${name}. Play more games: only your best today counts.`); sfx.coin();
   } catch { $("lb-note").textContent = "Couldn't post your score. Try again?"; }
   $("lb-submit").disabled = false;
 });
 
 
 $("share-btn").addEventListener("click", async () => {
-  const w = wins();
-  const text = `ChrisGPT ${$("day-label").textContent}\n${results.map(emojiFor).join("")}\n${fmtInt(total)} pts vs ChrisGPT 🤖 ${fmtInt(botTotal)}\n${location.origin}`;
+  const k = outguessed();
+  const text = `ChrisGPT ${$("day-label").textContent}\n${results.map(emojiFor).join("")}\n${fmtInt(total)} / ${fmtInt(maxPoints())} pts${k ? ` · out-guessed the AI ${k}×` : ""}\n${location.origin}`;
   try { await navigator.clipboard.writeText(text); toast("Results copied!"); } catch { toast(text); }
 });
 

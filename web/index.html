@@ -84,7 +84,7 @@
         <div class="banner-round" id="banner-round">ROUND 1</div>
         <div class="banner-tier" id="banner-tier">EASY</div>
         <div class="banner-place" id="banner-place">MAIN QUAD</div>
-        <div class="banner-sub" id="banner-sub">×1 points</div>
+        <div class="banner-sub" id="banner-sub"></div>
       </div>
 
       <!-- start card -->
@@ -92,12 +92,12 @@
         <div class="kicker" id="start-kicker">CS109 · DAILY</div>
         <h1>Out-guess the AI.</h1>
         <p>Chris stops mid-sentence. <em>Type his next word.</em></p>
-        <p class="start-sub">ChrisGPT, trained only on his lectures, is guessing too.</p>
+        <p class="start-sub">The less ChrisGPT saw it coming, the more it's worth.</p>
         <div class="ladder" id="start-ladder">
-          <span class="t-easy">EASY<small>×1</small></span>
-          <span class="t-medium">MEDIUM<small>×2</small></span>
-          <span class="t-hard">HARD<small>×3</small></span>
-          <span class="t-impossible">IMPOSSIBLE<small>×5</small></span>
+          <span class="t-easy">EASY<small>~20 pts</small></span>
+          <span class="t-medium">MEDIUM<small>~40 pts</small></span>
+          <span class="t-hard">HARD<small>~65 pts</small></span>
+          <span class="t-impossible">IMPOSSIBLE<small>~100 pts</small></span>
         </div>
         <button class="btn primary" id="start-btn">▶ PRESS START</button>
       </section>
@@ -126,18 +126,18 @@
           <div class="said">Chris said <b id="said-word">—</b></div>
           <div class="duel">
             <div class="side you" id="side-you">
-              <span class="who">YOU</span><b class="gw" id="you-word">—</b>
+              <span class="who">YOUR GUESS</span><b class="gw" id="you-word">—</b>
               <span class="tier" id="you-tier">MISS</span><span class="why" id="you-why"></span>
-              <b class="pts" id="you-pts">+0</b>
+              <b class="pts" id="you-pts">0% close</b>
             </div>
-            <div class="vs">VS</div>
-            <div class="side bot" id="side-bot">
-              <span class="who">CHRISGPT 🤖</span><b class="gw" id="bot-word">—</b>
-              <span class="tier" id="bot-tier">MISS</span><span class="why" id="bot-why"></span>
-              <b class="pts" id="bot-pts">+0</b>
+            <div class="vs">×</div>
+            <div class="side val" id="side-val">
+              <span class="who">WORD VALUE</span><b class="gw" id="val-pts">0 pts</b>
+              <span class="why" id="val-why"></span>
+              <span class="why" id="val-bot"></span>
             </div>
           </div>
-          <div class="sec-title">HOW YOUR POINTS WERE SCORED · BEST RULE COUNTS</div>
+          <div class="sec-title">HOW CLOSE YOU WERE · BEST RULE COUNTS</div>
           <ol class="rules" id="rules"></ol>
           <div class="formula" id="formula"></div>
           <div class="lock-note" id="lock-note"></div>
@@ -180,10 +180,8 @@
         <div class="cap" id="end-day">DAILY</div>
         <div class="end-total"><i class="coin"></i><span id="end-score">0</span></div>
         <div class="end-vs" id="end-vs"></div>
-        <div class="grid-title">THE RACE · POINTS AFTER EACH ROUND</div>
-        <div class="race" id="race"></div>
-        <div class="grid-title">EVERY ROUND · YOUR POINTS vs CHRISGPT'S</div>
-        <div class="duel-head"><span class="you">YOU</span><span>CHRIS SAID</span><span class="bot">CHRISGPT 🤖</span></div>
+        <div class="grid-title">EVERY ROUND · YOUR POINTS OUT OF WHAT THE WORD WAS WORTH</div>
+        <div class="duel-head"><span class="you">YOUR GUESS</span><span>CHRIS SAID</span><span class="bot">WORD VALUE</span></div>
         <ol class="duel-rows" id="duel-rows"></ol>
         <div class="grid-title">ARE YOU A ROBOT? · HOW HIGH CHRISGPT RANKED EACH GUESS</div>
         <div class="robot" id="robot"></div>
