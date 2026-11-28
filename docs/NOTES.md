@@ -95,10 +95,20 @@ first mention with the lecture mean; permutation test against random moments.
   EASY 0.3–2 bits & 7–9 s; MEDIUM 2–4 bits & 5–6.5 s; HARD 4–7 bits & 3–4 s, answer not among the 150
   most common words; IMPOSSIBLE 7–11 bits & ~2 s, rare word (not in top 400), ≥5 letters.
 - **Fairness:** ChrisGPT only conditions on the words heard in the clip; it never saw that part of the lecture.
-- **Scoring tiers:** EXACT 100 · SO CLOSE 60 (same word family) · PLAUSIBLE 25 · MISS 0, × level 1/2/3/5.
-  PLAUSIBLE requires rank ≤ 10 AND lift P(w|clip)/P(w) ≥ 2. The lift rule comes from independence (L2):
-  if P(w|clip) ≈ P(w), the word is independent of the context ("the"), so guessing it shows nothing.
-  Verified: typing the same filler word every round averages ≤ 15 base points/round.
+- **Game length:** 4 rounds (one each of Easy, Medium, Hard, Impossible); 10 seconds to type.
+- **Scoring (base 0–100, then × level 1/2/3/5; best rule counts, same rules for ChrisGPT):**
+  EXACT 100 · SAME WORD (another form, e.g. curves) 80 · CLOSE IN MEANING 5–70 · CLOSE NUMBER 0–60 ·
+  FITS THE SENTENCE 25 · MISS 0.
+- **Close in meaning** (`scripts/meaning.py`): distributional semantics by counting. For each word w and
+  each context word c within ±3 positions, PMI(w,c) = log₂ P(w,c) / (P(w)P(c)), i.e. how much more they
+  co-occur than if independent (L2); keep PPMI = max(PMI, 0), context probabilities raised to 0.75.
+  Similarity = cosine of PPMI vectors. Points = 70·(1 − ln r / ln 201) for the r-th closest of 200 content
+  words (#1 → 70, #11 → 38, #50 → 18). Example: "integral" for "curve" is #11 → 38 points; its shared
+  context words are entire, nice, normal. Function words ("the", "we") never earn meaning points.
+- **Close number:** 60·(1 − |log₁₀(guess/answer)|), so 800 for 200 earns 24.
+- **Fits the sentence:** ChrisGPT ranks it top 10 AND lift P(w|clip)/P(w) ≥ 2 (independence, L2).
+- **Checks** (`tests/scoring.test.mjs`, all 440 rounds): typing one generic word every round
+  ("probability", "distribution", "x", …) averages ≤ 12.4 base points vs ChrisGPT's 45.8.
 
 ## 6. Human vs ChrisGPT study (collecting now)
 Every guess is logged anonymously (round, tier, result, response time). Planned analyses:
