@@ -88,11 +88,15 @@ const boot = {
 boot.init();
 
 // ---------- loading ----------
+const STUDY = (new URLSearchParams(location.search).get("study") || "").match(/^L\d\d$/)?.[0] || null;
+const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, used for anonymous logs in study mode
+
 async function load() {
   const want = new URLSearchParams(location.search).get("day");
   const idxJson = await fetch("days/index.json").then((r) => r.json());
   const date = want && idxJson.days.includes(want) ? want : idxJson.days[idxJson.days.length - 1];
-  day = await fetch(`days/${date}.json`).then((r) => r.json());
+  day = STUDY ? await fetch(`study/${STUDY}.json`).then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+              : await fetch(`days/${date}.json`).then((r) => r.json());
   boot.total = 2 + day.rounds.length;
   rounds = await Promise.all(day.rounds.map((id) => fetch(`rounds/${id}.json`).then((r) => r.json())));
   boot.progress("LOADING ROUNDS…");
@@ -101,9 +105,19 @@ async function load() {
     .map((u) => fetch(u).then((x) => x.blob()).catch(() => null))).then(() => boot.progress("LOADING CLIPS OF CHRIS…")));
   await Promise.all([document.fonts.ready, ...clips]);
   boot.progress("WARMING UP CHRISGPT…");
-  const n = idxJson.days.indexOf(date) + 1;
-  $("day-label").textContent = `DAILY #${n} · ${fmtDate(date)}`;
-  $("start-kicker").textContent = `STANFORD CS109 · DAILY #${n} · ${fmtDate(date).toUpperCase()}`;
+  if (STUDY) {
+    const lec = rounds[0].lecture;
+    $("day-label").textContent = `STUDY · LECTURE ${lec.num}`;
+    $("start-kicker").textContent = `STUDY MODE · LECTURE ${lec.num}: ${lec.title.toUpperCase()}`;
+    document.querySelector("#start-card h1").textContent = "Fill in the key terms.";
+    document.querySelector("#start-card p").innerHTML = `7 CS109 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them. Hints on every blank. ChrisGPT plays too.`;
+    $("quiz-pre").classList.add("hidden");
+    $("study-open").textContent = "📚 Pick a different lecture";
+  } else {
+    const n = idxJson.days.indexOf(date) + 1;
+    $("day-label").textContent = `DAILY #${n} · ${fmtDate(date)}`;
+    $("start-kicker").textContent = `STANFORD CS109 · DAILY #${n} · ${fmtDate(date).toUpperCase()}`;
+  }
   setRound(0);
   boot.finish();
 }
@@ -296,7 +310,7 @@ function submit(timedOut = false) {
   const res = scoreGuess(input.value, r);
   res.timedOut = timedOut && !res.guess;
   results[idx] = res;
-  logGuess(day.date, r, PLAYER, res, performance.now() - guessStart); // anonymous, for the human-vs-model study
+  logGuess(STUDY ? today() : day.date, r, PLAYER, res, performance.now() - guessStart); // anonymous, for the human-vs-model study
   input.disabled = true;
   $("submit-btn").disabled = true;
 
@@ -436,6 +450,19 @@ function showEnd() {
   $("how-text").innerHTML = `ChrisGPT is a <b>4-gram language model</b> built from scratch on <b>${fmtInt(st.train_words || 0)} words</b> of Chris's lectures. It counts what he says after every 1-, 2- and 3-word phrase and blends those counts with <b>Witten-Bell smoothing</b>, fit by maximum likelihood. Every round is guessed by a copy that <b>never saw that part of the lecture</b>. On unseen lecture it averages <b>${(st.cv_bits_per_word || 6).toFixed(1)} bits of surprise per word</b>. ChatGPT works the same way, just much bigger.`;
   $("endscreen").classList.remove("hidden");
   $("lb-name").value = localStorage.getItem("chrisgpt.name") || "";
+  if (STUDY) {
+    const lec = rounds[0].lecture;
+    document.querySelector(".lb-head .cap").textContent = "STUDY NOTES";
+    $("lb-form").classList.add("hidden");
+    $("lb").innerHTML = `<p class="study-note">Terms from <b>Lecture ${lec.num}: ${esc(lec.title)}</b>: ${rounds.map((r) => `<b>${esc(r.answer.display)}</b>`).join(", ")}.
+      Missed one? See where Chris introduces it on the <a href="lab.html#${lec.id}">lecture's surprise map</a>, or pick another lecture.</p>
+      <button class="btn" onclick="location.search='?study='">📚 STUDY ANOTHER LECTURE</button>`;
+    $("lb-note").textContent = "Study mode scores aren't posted to the leaderboard.";
+    $("lb-count").textContent = "";
+    $("quiz-post").classList.add("hidden");
+    scene.state.mood = "cheer";
+    return;
+  }
   scene.state.mood = total >= botTotal ? "cheer" : "sad";
   statusEl.innerHTML = "";
   loadBoard();
@@ -479,7 +506,7 @@ document.querySelectorAll(".quiz").forEach((q) => q.addEventListener("click", as
   if (!b || q.classList.contains("done")) return;
   q.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
   q.classList.add("done");
-  logSurvey(day.date, PLAYER, q.dataset.phase, b.dataset.a);
+  logSurvey(STUDY ? today() : day.date, PLAYER, q.dataset.phase, b.dataset.a);
   if (q.dataset.phase === "post") {
     try {
       const rows = await surveyStats();
@@ -504,6 +531,19 @@ $("mute").addEventListener("click", () => {
   localStorage.setItem("chrisgpt.muted", sound.muted ? "1" : "0");
   $("mute").textContent = sound.muted ? "🔇" : "🔊";
 });
+async function openPicker() {
+  const idx = await fetch("study/index.json").then((r) => r.json()).catch(() => ({ lectures: [] }));
+  $("picker-list").innerHTML = idx.lectures.map((l) => `<li><button data-id="${l.id}">
+      <span class="num">LECTURE ${l.num}</span><span>${esc(l.title)}</span>
+      <span class="terms">${l.terms.slice(0, 5).map(esc).join(" · ")}</span></button></li>`).join("");
+  $("start-card").classList.add("hidden");
+  $("picker").classList.remove("hidden");
+}
+$("study-open").addEventListener("click", openPicker);
+$("picker-close").addEventListener("click", () => { if (STUDY) location.search = ""; else { $("picker").classList.add("hidden"); $("start-card").classList.remove("hidden"); } });
+$("picker-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) location.search = `?study=${b.dataset.id}`; });
+if (new URLSearchParams(location.search).has("study") && !STUDY) setTimeout(openPicker, 0);
+
 $("start-btn").addEventListener("click", () => {
   sfx.unlock(); sfx.start();
   $("start-card").classList.add("hidden");

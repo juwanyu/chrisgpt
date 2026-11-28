@@ -1,0 +1,399 @@
+{
+ "lectures": [
+  {
+   "id": "L03",
+   "num": 3,
+   "title": "Bayes' Theorem",
+   "date": "Mon Sep 28",
+   "mean_bits": 6.762,
+   "key_terms": [
+    "probability",
+    "switch",
+    "door",
+    "sars",
+    "independent",
+    "prize"
+   ],
+   "p": 0.01,
+   "gap": 0.928
+  },
+  {
+   "id": "L04",
+   "num": 4,
+   "title": "Counting & Combinatorics",
+   "date": "Wed Sep 30",
+   "mean_bits": 6.834,
+   "key_terms": [
+    "choose",
+    "permutations",
+    "ways",
+    "coke",
+    "heads",
+    "cake"
+   ],
+   "p": 0.1595,
+   "gap": 0.383
+  },
+  {
+   "id": "L05",
+   "num": 5,
+   "title": "Random Variables & Expectation",
+   "date": "Fri Oct 2",
+   "mean_bits": 6.454,
+   "key_terms": [
+    "games",
+    "heads",
+    "clicks",
+    "seven",
+    "series",
+    "warriors"
+   ],
+   "p": 0.0066,
+   "gap": 0.89
+  },
+  {
+   "id": "L06",
+   "num": 6,
+   "title": "Moments",
+   "date": "Mon Oct 5",
+   "mean_bits": 6.727,
+   "key_terms": [
+    "binomial",
+    "section",
+    "geometric",
+    "balls",
+    "coin",
+    "trial"
+   ],
+   "p": 0.1728,
+   "gap": 0.46
+  },
+  {
+   "id": "L07",
+   "num": 7,
+   "title": "Poisson",
+   "date": "Wed Oct 7",
+   "mean_bits": 6.536,
+   "key_terms": [
+    "squared",
+    "containers",
+    "expected",
+    "value",
+    "spread",
+    "grade"
+   ],
+   "p": 0.2093,
+   "gap": 0.27
+  },
+  {
+   "id": "L08",
+   "num": 8,
+   "title": "Continuous Random Variables",
+   "date": "Fri Oct 9",
+   "mean_bits": 6.208,
+   "key_terms": [
+    "less",
+    "density",
+    "earthquake",
+    "cumulative",
+    "hurricanes",
+    "greater"
+   ],
+   "p": 0.3887,
+   "gap": 0.123
+  },
+  {
+   "id": "L09",
+   "num": 9,
+   "title": "Normal Distribution",
+   "date": "Mon Oct 12",
+   "mean_bits": 6.489,
+   "key_terms": [
+    "normal",
+    "sigma",
+    "variance",
+    "standard",
+    "calculator",
+    "celsius"
+   ],
+   "p": 0.3522,
+   "gap": 0.143
+  },
+  {
+   "id": "L10",
+   "num": 10,
+   "title": "Probabilistic Models",
+   "date": "Wed Oct 14",
+   "mean_bits": 6.318,
+   "key_terms": [
+    "baby",
+    "hear",
+    "date",
+    "gaze",
+    "epsilon",
+    "change"
+   ],
+   "p": 0.2226,
+   "gap": 0.243
+  },
+  {
+   "id": "L11",
+   "num": 11,
+   "title": "Inference",
+   "date": "Fri Oct 16",
+   "mean_bits": 6.332,
+   "key_terms": [
+    "muons",
+    "carbon",
+    "meters",
+    "distance",
+    "years",
+    "lidar"
+   ],
+   "p": 0.0432,
+   "gap": 0.607
+  },
+  {
+   "id": "L12",
+   "num": 12,
+   "title": "General Inference",
+   "date": "Mon Oct 19",
+   "mean_bits": 6.231,
+   "key_terms": [
+    "fever",
+    "tired",
+    "covariance",
+    "undergrad",
+    "cousin",
+    "gene"
+   ],
+   "p": 0.206,
+   "gap": 0.326
+  },
+  {
+   "id": "L13",
+   "num": 13,
+   "title": "Multinomial",
+   "date": "Wed Oct 21",
+   "mean_bits": 6.51,
+   "key_terms": [
+    "document",
+    "hamilton",
+    "multinomial",
+    "word",
+    "wrote",
+    "madison"
+   ],
+   "p": 0.5482,
+   "gap": -0.025
+  },
+  {
+   "id": "L14",
+   "num": 14,
+   "title": "Beta",
+   "date": "Fri Oct 23",
+   "mean_bits": 6.291,
+   "key_terms": [
+    "beta",
+    "successes",
+    "failures",
+    "drug",
+    "heads",
+    "trials"
+   ],
+   "p": 0.3555,
+   "gap": 0.089
+  },
+  {
+   "id": "L16",
+   "num": 16,
+   "title": "Bootstrapping & P-Values",
+   "date": "Wed Oct 28",
+   "mean_bits": 6.568,
+   "key_terms": [
+    "sample",
+    "population",
+    "variance",
+    "bootstrapping",
+    "samples",
+    "groups"
+   ],
+   "p": 0.3322,
+   "gap": 0.147
+  },
+  {
+   "id": "L17",
+   "num": 17,
+   "title": "Algorithm Analysis",
+   "date": "Fri Oct 30",
+   "mean_bits": 6.42,
+   "key_terms": [
+    "expected",
+    "value",
+    "toys",
+    "obfuscate",
+    "recurse",
+    "expectation"
+   ],
+   "p": 0.01,
+   "gap": 1.615
+  },
+  {
+   "id": "L18",
+   "num": 18,
+   "title": "Information Theory",
+   "date": "Mon Nov 2",
+   "mean_bits": 6.891,
+   "key_terms": [
+    "entropy",
+    "uncertainty",
+    "animal",
+    "elephant",
+    "surprise",
+    "answer"
+   ],
+   "p": 0.0166,
+   "gap": 0.801
+  },
+  {
+   "id": "L19",
+   "num": 19,
+   "title": "Maximum Likelihood",
+   "date": "Wed Nov 4",
+   "mean_bits": 6.005,
+   "key_terms": [
+    "likelihood",
+    "lambda",
+    "maximum",
+    "alpha",
+    "data",
+    "gamma"
+   ],
+   "p": 0.3987,
+   "gap": 0.055
+  },
+  {
+   "id": "L20",
+   "num": 20,
+   "title": "Logistic Regression",
+   "date": "Fri Nov 6",
+   "mean_bits": 6.037,
+   "key_terms": [
+    "classification",
+    "data",
+    "function",
+    "movies",
+    "class",
+    "heart"
+   ],
+   "p": 0.093,
+   "gap": 0.44
+  },
+  {
+   "id": "L21",
+   "num": 21,
+   "title": "Logistic Regression 2",
+   "date": "Mon Nov 9",
+   "mean_bits": 5.919,
+   "key_terms": [
+    "theta",
+    "derivative",
+    "transform",
+    "spam",
+    "feature",
+    "weights"
+   ],
+   "p": 0.4585,
+   "gap": 0.014
+  },
+  {
+   "id": "L22",
+   "num": 22,
+   "title": "Comparing Classifiers",
+   "date": "Wed Nov 11",
+   "mean_bits": 6.863,
+   "key_terms": [
+    "data",
+    "calibration",
+    "recall",
+    "independence",
+    "disease",
+    "precision"
+   ],
+   "p": 0.4385,
+   "gap": 0.038
+  },
+  {
+   "id": "L23",
+   "num": 23,
+   "title": "Deep Learning",
+   "date": "Fri Nov 13",
+   "mean_bits": 6.64,
+   "key_terms": [
+    "layer",
+    "softmax",
+    "logistic",
+    "layers",
+    "parameters",
+    "sigmoid"
+   ],
+   "p": 0.2857,
+   "gap": 0.16
+  },
+  {
+   "id": "L24",
+   "num": 24,
+   "title": "Diffusion",
+   "date": "Mon Nov 16",
+   "mean_bits": 7.61,
+   "key_terms": [
+    "image",
+    "noise",
+    "frog",
+    "stilts",
+    "prompt",
+    "desert"
+   ],
+   "p": 0.1296,
+   "gap": 0.462
+  },
+  {
+   "id": "L25",
+   "num": 25,
+   "title": "Reinforcement Learning",
+   "date": "Wed Nov 18",
+   "mean_bits": 6.553,
+   "key_terms": [
+    "experts",
+    "photos",
+    "photons",
+    "votes",
+    "correct",
+    "reinforcement"
+   ],
+   "p": 0.01,
+   "gap": 1.063
+  },
+  {
+   "id": "L26",
+   "num": 26,
+   "title": "Applications",
+   "date": "Fri Nov 20",
+   "mean_bits": 6.328,
+   "key_terms": [
+    "scenario",
+    "cards",
+    "puppies",
+    "cupcake",
+    "blue",
+    "cupcakes"
+   ],
+   "p": 0.0432,
+   "gap": 0.962
+  }
+ ],
+ "mean_gap_bits": 0.443,
+ "lectures_with_positive_gap": 22,
+ "n": 23,
+ "sign_test_p": 2.86102294921875e-06
+}

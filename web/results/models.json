@@ -1,0 +1,79 @@
+{
+ "test_lectures": [
+  "L05",
+  "L12",
+  "L18",
+  "L23"
+ ],
+ "train_words": 227916,
+ "test_words": 53170,
+ "models": [
+  {
+   "name": "Unigram + Laplace (L14)",
+   "bits_per_word": 8.336,
+   "perplexity": 323.2,
+   "ci95": [
+    8.303,
+    8.368
+   ],
+   "p_wittenbell_better": 1.0
+  },
+  {
+   "name": "4-gram, fixed mixture fit by EM",
+   "bits_per_word": 6.437,
+   "perplexity": 86.7,
+   "ci95": [
+    6.38,
+    6.495
+   ],
+   "p_wittenbell_better": 1.0,
+   "lambdas": [
+    0.221,
+    0.48,
+    0.265,
+    0.034
+   ]
+  },
+  {
+   "name": "4-gram Dirichlet, empirical Bayes",
+   "bits_per_word": 6.572,
+   "perplexity": 95.1,
+   "ci95": [
+    6.51,
+    6.634
+   ],
+   "p_wittenbell_better": 1.0,
+   "alphas": [
+    57.77,
+    55.99,
+    500.0
+   ]
+  },
+  {
+   "name": "4-gram Dirichlet, held-out alpha",
+   "bits_per_word": 6.523,
+   "perplexity": 92.0,
+   "ci95": [
+    6.462,
+    6.584
+   ],
+   "p_wittenbell_better": 1.0,
+   "alphas": [
+    128,
+    128,
+    32
+   ]
+  },
+  {
+   "name": "4-gram Witten-Bell (alpha = beta*T(h))",
+   "bits_per_word": 6.294,
+   "perplexity": 78.5,
+   "ci95": [
+    6.235,
+    6.35
+   ],
+   "p_wittenbell_better": null,
+   "beta": 4.0
+  }
+ ]
+}

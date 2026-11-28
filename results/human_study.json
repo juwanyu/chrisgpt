@@ -1,0 +1,55 @@
+{
+ "n_guesses": 7,
+ "n_players": 1,
+ "tiers": {
+  "EASY": {
+   "human_exact": 0.5,
+   "human_ci95": [
+    0.0,
+    1.0
+   ],
+   "chrisgpt_exact": 1.0,
+   "n": 2,
+   "fano_upper_bound_bits": 7.28,
+   "chrisgpt_bits_on_answer": 0.65
+  },
+  "MEDIUM": {
+   "human_exact": 0.5,
+   "human_ci95": [
+    0.0,
+    1.0
+   ],
+   "chrisgpt_exact": 1.0,
+   "n": 2,
+   "fano_upper_bound_bits": 7.28,
+   "chrisgpt_bits_on_answer": 2.56
+  },
+  "HARD": {
+   "human_exact": 0.0,
+   "human_ci95": [
+    0.0,
+    0.0
+   ],
+   "chrisgpt_exact": 0.0,
+   "n": 2,
+   "fano_upper_bound_bits": 12.55,
+   "chrisgpt_bits_on_answer": 4.44
+  },
+  "IMPOSSIBLE": {
+   "human_exact": 1.0,
+   "human_ci95": [
+    1.0,
+    1.0
+   ],
+   "chrisgpt_exact": 0.0,
+   "n": 1,
+   "fano_upper_bound_bits": 0.0,
+   "chrisgpt_bits_on_answer": 10.65
+  }
+ },
+ "permutation_test": {
+  "mean_human_minus_model": -0.143,
+  "p_two_sided": 1.0,
+  "rounds": 7
+ }
+}

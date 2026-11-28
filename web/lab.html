@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Inside ChrisGPT · the math and what we found</title>
+  <meta name="description" content="How ChrisGPT predicts Chris Gregg's next word with CS109 probability, and what it reveals about his lectures." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%228%22 height=%228%22 fill=%22%238c1515%22/%3E%3Crect x=%222%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%23ffd34e%22/%3E%3Crect x=%222%22 y=%223%22 width=%221%22 height=%223%22 fill=%22%23ffd34e%22/%3E%3Crect x=%222%22 y=%225%22 width=%224%22 height=%221%22 fill=%22%23ffd34e%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/lab.css" />
+</head>
+<body class="lab">
+  <nav class="lab-nav">
+    <a class="logo" href="index.html">CHRIS<span>GPT</span></a>
+    <div class="nav-links">
+      <a href="#model">Model</a><a href="#compare">Results</a><a href="#scaling">Scaling</a>
+      <a href="#concepts">Concepts</a><a href="#map">Surprise map</a><a href="#honesty">Method</a>
+    </div>
+  </nav>
+
+  <main class="lab-main">
+    <!-- 1. hero -->
+    <header class="hero">
+      <div class="kicker">STANFORD CS109 · PROBABILITY CHALLENGE · THE LAB</div>
+      <h1>Inside ChrisGPT</h1>
+      <p class="pitch">Every chatbot is a next-word predictor. ChrisGPT is one you can see inside: built from scratch with
+        CS109 probability on <b id="hero-words">277,418</b> words of Chris Gregg's lectures. No neural nets, no internet,
+        just counting, maximum likelihood and Bayes.</p>
+      <div class="hero-stats" id="hero-stats"></div>
+      <div class="hero-actions">
+        <a class="btn primary" href="index.html">▶ PLAY TODAY'S CHALLENGE</a>
+        <a class="btn" href="#map">⤓ STUDY WITH THE SURPRISE MAP</a>
+      </div>
+      <div class="credit">made by <b>Justin Yu</b> · justinyu@stanford.edu</div>
+    </header>
+
+    <!-- 2. the model -->
+    <section class="sec" id="model">
+      <div class="sec-head"><span class="num">01</span><h2>The model</h2></div>
+      <p class="lede">Given what Chris just said (the history <i>h</i>), ChrisGPT puts a probability on every word <i>w</i> he could say next.
+        Four ideas from CS109 build it, one on top of the other.</p>
+      <div class="eq-grid">
+        <article class="eq panel">
+          <div class="eq-top"><span class="chip">L19 · MLE</span><h3>Count and divide</h3></div>
+          <div class="math">
+            <math display="block"><mrow><mi>P</mi><mo>(</mo><mi>w</mi><mo>|</mo><mi>h</mi><mo>)</mo><mo>=</mo>
+              <mfrac><mrow><mi>c</mi><mo>(</mo><mi>h</mi><mo>,</mo><mi>w</mi><mo>)</mo></mrow><mrow><mi>c</mi><mo>(</mo><mi>h</mi><mo>)</mo></mrow></mfrac></mrow></math>
+          </div>
+          <p>The maximum-likelihood estimate: of the <i>c</i>(<i>h</i>) times Chris said the phrase <i>h</i>, how often was <i>w</i> next?
+            Perfect on phrases he's said a lot, useless (probability 0) on new ones.</p>
+        </article>
+        <article class="eq panel">
+          <div class="eq-top"><span class="chip">L14 · BETA → DIRICHLET</span><h3>Add a prior</h3></div>
+          <div class="math">
+            <math display="block"><mrow><mi>P</mi><mo>(</mo><mi>w</mi><mo>|</mo><mi>h</mi><mo>)</mo><mo>=</mo>
+              <mfrac><mrow><mi>c</mi><mo>(</mo><mi>h</mi><mo>,</mo><mi>w</mi><mo>)</mo><mo>+</mo><mi>α</mi><mo>·</mo><mi>P</mi><mo>(</mo><mi>w</mi><mo>|</mo><msup><mi>h</mi><mo>′</mo></msup><mo>)</mo></mrow>
+                <mrow><mi>c</mi><mo>(</mo><mi>h</mi><mo>)</mo><mo>+</mo><mi>α</mi></mrow></mfrac></mrow></math>
+          </div>
+          <p>Put a Dirichlet prior (the Beta, generalized to many outcomes) centred on the prediction from the shorter phrase <i>h′</i>.
+            The posterior predictive is the Beta's "add pseudo-counts" rule: <i>α</i> imaginary observations drawn from the shorter context.</p>
+        </article>
+        <article class="eq panel">
+          <div class="eq-top"><span class="chip">L14 · SMARTER PRIOR</span><h3>Witten-Bell strength</h3></div>
+          <div class="math">
+            <math display="block"><mrow><mi>α</mi><mo>(</mo><mi>h</mi><mo>)</mo><mo>=</mo><mi>β</mi><mo>·</mo><mi>T</mi><mo>(</mo><mi>h</mi><mo>)</mo></mrow></math>
+          </div>
+          <p><i>T</i>(<i>h</i>) is how many <em>different</em> words have followed <i>h</i>. A phrase followed by many different words
+            is unpredictable, so it should lean harder on the shorter context. <i>β</i> = <b id="beta">4</b>, fit by maximum likelihood.</p>
+        </article>
+        <article class="eq panel">
+          <div class="eq-top"><span class="chip">L18 · INFORMATION</span><h3>Grade it in bits</h3></div>
+          <div class="math">
+            <math display="block"><mrow><mi>H</mi><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover>
+              <msub><mi>log</mi><mn>2</mn></msub><mi>P</mi><mo>(</mo><msub><mi>w</mi><mi>i</mi></msub><mo>|</mo><msub><mi>h</mi><mi>i</mi></msub><mo>)</mo></mrow></math>
+            <math display="block"><mrow><mtext>perplexity</mtext><mo>=</mo><msup><mn>2</mn><mi>H</mi></msup></mrow></math>
+          </div>
+          <p>Average surprise per word on lectures the model never saw. Perplexity 2<sup><i>H</i></sup> means "as unsure as picking
+            uniformly among that many words." Lower is better; it's how real language models are graded.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. model comparison -->
+    <section class="sec" id="compare">
+      <div class="sec-head"><span class="num">02</span><h2>Which model wins?</h2></div>
+      <p class="lede" id="compare-lede">Five models, trained on the same lectures and graded on lectures none of them saw.</p>
+      <div class="panel chart-panel">
+        <div class="chart-title">BITS PER WORD ON HELD-OUT LECTURES · LOWER IS BETTER · BARS = 95% BOOTSTRAP CI</div>
+        <div id="compare-chart" class="chart"></div>
+      </div>
+      <div class="callouts" id="compare-callouts"></div>
+    </section>
+
+    <!-- 4. scaling -->
+    <section class="sec" id="scaling">
+      <div class="sec-head"><span class="num">03</span><h2>A scaling law for one professor</h2></div>
+      <p class="lede">Train ChrisGPT on <span class="num">1, 2, 4, … 20</span> lectures and test on lectures it never heard. The more Chris it hears, the
+        less he surprises it, and the curve has the same power-law shape researchers report for giant language models.</p>
+      <div class="split">
+        <div class="panel chart-panel">
+          <div class="chart-title">HELD-OUT BITS PER WORD vs TRAINING WORDS (LOG SCALE)</div>
+          <div id="scaling-chart" class="chart"></div>
+        </div>
+        <div class="facts" id="scaling-facts"></div>
+      </div>
+    </section>
+
+    <!-- 5. concepts -->
+    <section class="sec" id="concepts">
+      <div class="sec-head"><span class="num">04</span><h2>Chris gets surprising when he teaches something new</h2></div>
+      <p class="lede">Each lecture's key terms are the words that most separate it from the rest of the course (their contribution
+        to the KL divergence, L18). If surprise marks new ideas, ChrisGPT should be more surprised right after a key term first
+        appears. We tested it with a permutation test in every lecture (L16).</p>
+      <div class="headline panel" id="concept-headline"></div>
+      <div class="panel chart-panel">
+        <div class="chart-title">EXTRA SURPRISE IN THE 20 s AFTER A KEY TERM'S FIRST MENTION (BITS/WORD vs LECTURE AVERAGE)</div>
+        <div id="concept-chart" class="chart"></div>
+        <div class="legend"><span><i class="dot sig"></i> p &lt; 0.05</span><span><i class="dot"></i> p ≥ 0.05</span><span>Each dot is one lecture</span></div>
+      </div>
+    </section>
+
+    <!-- 6. surprise map -->
+    <section class="sec" id="map">
+      <div class="sec-head"><span class="num">05</span><h2>Where to rewind before the final</h2></div>
+      <p class="lede">The moments ChrisGPT found hardest to predict, minute by minute, for every lecture. Peaks are where Chris
+        stopped being predictable, usually because he was introducing something new. Ticks mark where each key term first shows up.</p>
+      <div class="lec-picker" id="lec-picker" role="tablist" aria-label="Pick a lecture"></div>
+      <div class="picker-note">★ = the concept effect is statistically significant in that lecture (p &lt; 0.05)</div>
+      <div class="panel chart-panel map-panel">
+        <div class="map-head">
+          <div>
+            <div class="map-title" id="map-title">—</div>
+            <div class="map-sub" id="map-sub"></div>
+          </div>
+          <div class="map-stat" id="map-stat"></div>
+        </div>
+        <div id="map-chart" class="chart map-chart"></div>
+        <div class="terms" id="map-terms"></div>
+      </div>
+      <div class="peaks" id="map-peaks"></div>
+    </section>
+
+    <!-- 7. honesty -->
+    <section class="sec" id="honesty">
+      <div class="sec-head"><span class="num">06</span><h2>How every claim was tested</h2></div>
+      <div class="honesty panel">
+        <ul>
+          <li><b>Never graded on what it memorized.</b> Model comparisons use whole held-out lectures; the game's rounds use
+            10-fold cross-validation, so each clip is guessed by a copy of ChrisGPT that never saw that part of the lecture.</li>
+          <li><b>Uncertainty, not just point estimates.</b> Model comparisons and the scaling-law fit come with 95% bootstrap
+            confidence intervals (L16); the concept effect uses permutation tests per lecture and a sign test across all 23.</li>
+          <li><b>No ML libraries in the model.</b> ChrisGPT is plain Python: counting, MLE, a Dirichlet prior and Witten-Bell
+            smoothing, written from scratch.</li>
+          <li><b>One pretrained tool, disclosed.</b> OpenAI's Whisper turns lecture audio into text with word timestamps
+            (like a very good microphone). It never predicts anything in the game or analysis.</li>
+          <li><b>Human vs ChrisGPT study, in progress.</b> Every round played is logged anonymously, so we can measure how many
+            bits CS109 students know about Chris (Shannon's 1951 guessing game, on a professor) and compare to the model.</li>
+        </ul>
+      </div>
+      <div class="foot">
+        <a class="btn primary" href="index.html">▶ PLAY TODAY'S CHALLENGE</a>
+        <div class="credit">made by <b>Justin Yu</b> · justinyu@stanford.edu · Stanford CS109, Autumn 2026</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="tip hidden" id="tip"></div>
+  <script type="module" src="js/lab.js"></script>
+</body>
+</html>

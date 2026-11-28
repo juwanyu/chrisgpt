@@ -1,0 +1,146 @@
+/* Lab page: reuses the game's palette, fonts and pixel panels from style.css */
+body.lab { overflow: auto; height: auto; min-height: 100%; }
+.lab a { color: var(--gold); }
+.lab-nav {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px max(20px, calc((100vw - 1140px) / 2)); background: #10131fe8; backdrop-filter: blur(4px);
+  box-shadow: 0 2px 0 #262c45;
+}
+.lab-nav .logo { font-size: 16px; text-decoration: none; color: var(--text); }
+.nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
+.nav-links a { font: 600 14px/1 var(--pixel); color: var(--soft); text-decoration: none; letter-spacing: 1px; }
+.nav-links a:hover { color: var(--gold); }
+
+.lab-main { width: min(1140px, calc(100vw - 40px)); margin: 0 auto; padding: 0 0 60px; }
+.lab .btn { text-decoration: none; display: inline-block; }
+
+/* hero */
+.hero { padding: 72px 0 40px; text-align: center; }
+.hero .kicker { font: 600 13px/1 var(--pixel); letter-spacing: 4px; color: var(--cardinal); margin-bottom: 22px; }
+.hero h1 { font: clamp(28px, 5vw, 54px)/1.15 var(--arcade); margin: 0 0 22px; text-shadow: 5px 5px 0 var(--cardinal-deep); }
+.pitch { font: 500 20px/1.5 var(--pixel); color: var(--soft); max-width: 760px; margin: 0 auto 28px; }
+.pitch b { color: var(--gold); font-weight: 600; }
+.hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 900px; margin: 0 auto 30px; }
+.stat { padding: 16px 12px 15px; }
+.stat .v { font: 20px/1 var(--arcade); color: var(--gold); }
+.stat .k { font: 600 13px/1.3 var(--pixel); color: var(--muted); margin-top: 10px; letter-spacing: 1px; }
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+.credit { font: 500 15px/1.4 var(--pixel); color: var(--muted); }
+.credit b { color: var(--text); }
+
+/* sections */
+.sec { padding: 46px 0 10px; scroll-margin-top: 70px; }
+.sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+.sec-head .num { font: 14px/1 var(--arcade); color: var(--cardinal); }
+.sec-head h2 { font: clamp(16px, 2.2vw, 22px)/1.4 var(--arcade); margin: 0; text-shadow: 3px 3px 0 #000; }
+.lede { font: 500 18px/1.55 var(--pixel); color: var(--soft); max-width: 880px; margin: 0 0 22px; }
+.lede i, .eq p i, .honesty i { font-style: italic; }
+
+/* equations */
+.eq-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.eq { padding: 20px 22px 18px; display: flex; flex-direction: column; }
+.eq-top { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.eq h3 { font: 700 19px/1.2 var(--pixel); margin: 0; color: var(--text); }
+.chip { font: 700 12px/1 var(--pixel); letter-spacing: 1.5px; color: #10131f; background: var(--gold); padding: 5px 8px; }
+.math { background: #0f1324; box-shadow: inset 0 0 0 2px #262d4b; padding: 14px 10px; margin: 14px 0; color: var(--text);
+  font-size: 22px; overflow-x: auto; }
+.math math { font-family: "STIX Two Math", "Cambria Math", "Times New Roman", serif; }
+.eq p { font: 500 16px/1.55 var(--pixel); color: var(--soft); margin: 0; }
+.eq p b { color: var(--gold); }
+
+/* charts */
+.chart-panel { padding: 18px 20px 16px; }
+.chart-title { font: 600 12px/1.4 var(--pixel); letter-spacing: 2px; color: var(--muted); margin-bottom: 12px; }
+.chart svg { display: block; width: 100%; height: auto; font-family: "Pixelify Sans", monospace; }
+.chart text:not([fill]) { fill: var(--soft); }
+.chart text { font-size: 13px; }
+.chart .axis { stroke: #3a4262; stroke-width: 2; }
+.chart .grid { stroke: #262c45; stroke-width: 1; }
+.chart .tick-label:not([fill]) { fill: var(--muted); }
+.chart .axis-label:not([fill]) { fill: var(--muted); }
+.chart .tick-label { font-size: 12px; }
+.chart .axis-label { font-size: 13px; letter-spacing: 1px; }
+.callouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+.callout { padding: 16px 18px; font: 500 16px/1.5 var(--pixel); color: var(--soft); }
+.callout b { color: var(--gold); font-weight: 600; }
+.callout .big { display: block; font: 18px/1.2 var(--arcade); color: var(--gold); margin-bottom: 10px; }
+
+.split { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; align-items: stretch; }
+.facts { display: grid; gap: 12px; align-content: start; }
+.fact { padding: 16px 18px; }
+.fact .k { font: 600 12px/1.3 var(--pixel); letter-spacing: 2px; color: var(--muted); }
+.fact .v { font: 18px/1.2 var(--arcade); color: var(--gold); margin: 10px 0 8px; }
+.fact p { font: 500 15px/1.5 var(--pixel); color: var(--soft); margin: 0; }
+
+.headline { padding: 22px 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 14px; }
+.headline .v { font: 26px/1 var(--arcade); color: var(--gold); }
+.headline .k { font: 500 15px/1.45 var(--pixel); color: var(--soft); margin-top: 10px; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; font: 500 14px/1 var(--pixel); color: var(--muted); }
+.legend .dot { display: inline-block; width: 10px; height: 10px; background: #5f6ea8; margin-right: 6px; vertical-align: -1px; }
+.legend .dot.sig { background: var(--gold); }
+
+/* surprise map */
+.lec-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.lec-picker button {
+  font: 700 13px/1 var(--pixel); color: var(--soft); background: var(--panel-2); border: 0; padding: 9px 10px; cursor: pointer;
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+.lec-picker button:hover { color: var(--text); box-shadow: inset 0 0 0 2px var(--muted); }
+.lec-picker button.on { color: #10131f; background: var(--gold); box-shadow: none; }
+.map-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+.map-title { font: 15px/1.4 var(--arcade); color: var(--text); }
+.map-sub { font: 500 15px/1.4 var(--pixel); color: var(--muted); margin-top: 6px; }
+.map-stat { font: 500 15px/1.45 var(--pixel); color: var(--soft); text-align: right; max-width: 420px; }
+.map-stat b { color: var(--gold); font-weight: 600; }
+.map-chart svg { cursor: crosshair; }
+.terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.terms span { font: 600 13px/1 var(--pixel); color: var(--text); background: #1b2140; padding: 6px 8px; box-shadow: inset 0 0 0 2px #2f3760; }
+.terms span b { color: var(--muted); font-weight: 500; margin-left: 6px; }
+.peaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 14px; }
+.peak { padding: 14px 16px; }
+.peak .t { font: 13px/1 var(--arcade); color: var(--gold); }
+.peak .b { font: 600 13px/1 var(--pixel); color: var(--cardinal); margin-left: 8px; letter-spacing: 1px; }
+.peak p { font: 500 15px/1.45 var(--pixel); color: var(--soft); margin: 10px 0 0; }
+.peak p::before { content: "“"; } .peak p::after { content: "…”"; }
+
+.honesty { padding: 22px 26px; }
+.honesty ul { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
+.honesty li { font: 500 16px/1.55 var(--pixel); color: var(--soft); }
+.honesty li b { color: var(--text); font-weight: 700; }
+.foot { text-align: center; padding: 40px 0 0; display: grid; gap: 16px; justify-items: center; }
+
+.tip {
+  position: fixed; z-index: 60; pointer-events: none; font: 600 14px/1.35 var(--pixel); color: var(--text);
+  background: #0d1020f2; padding: 7px 10px; box-shadow: inset 0 0 0 2px var(--gold); white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .eq-grid, .split, .callouts, .headline { grid-template-columns: 1fr; }
+  .hero-stats { grid-template-columns: repeat(2, 1fr); }
+  .nav-links { display: none; }
+  .hero { padding-top: 44px; }
+  .pitch { font-size: 18px; }
+  .map-stat { text-align: left; }
+}
+
+/* numbers: Pixelify Sans digits blur at small sizes (2/8, 5/S), so numbers use VT323 */
+.chart svg { font-family: "VT323", monospace; }
+.chart text { font-size: 17px; }
+.chart .tick-label { font-size: 16px; }
+.chart .axis-label { font-size: 16px; letter-spacing: 1px; }
+.num, .lede b, .callout b, .fact p b, .map-sub, .map-stat, .terms b, .peak .b, .stat .k b, .headline .k b {
+  font-family: "VT323", monospace; font-size: 1.18em; letter-spacing: .5px;
+}
+.map-stat b { font-size: 1em; font-family: inherit; }
+.headline .v sup { font-size: .55em; vertical-align: .9em; margin-left: 2px; }
+.picker-note { font: 500 14px/1.3 var(--pixel); color: var(--muted); margin: -4px 0 12px; }
+.lec-picker button { font: 400 19px/1 "VT323", monospace; padding: 7px 10px 6px; letter-spacing: 1px; }
+.fact p b, .callout b { font-weight: 400; }
+/* grid items must be allowed to shrink below their math's natural width */
+.eq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.eq, .split > *, .callouts > *, .headline > * { min-width: 0; }
+@media (max-width: 900px) {
+  .eq-grid, .split, .callouts, .headline { grid-template-columns: minmax(0, 1fr); }
+  .math { font-size: 17px; }
+  .lab-main { width: calc(100vw - 24px); }
+}
