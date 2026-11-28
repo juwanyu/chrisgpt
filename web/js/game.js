@@ -70,24 +70,25 @@ const boot = {
   t0: performance.now(), done: 0, total: 1,
   init() {
     $("boot-logo").innerHTML = [..."CHRISGPT"].map((ch, i) =>
-      `<span class="${i >= 5 ? "gpt" : ""}" style="animation-delay:${0.25 + i * 0.09}s">${ch}</span>`).join("");
+      `<span class="${i >= 5 ? "gpt" : ""}" style="animation-delay:${0.05 + i * 0.04}s">${ch}</span>`).join("");
   },
   progress(msg) {
+    if (!$("boot-fill")) return; // boot already gone; background clip loads finishing late
     this.done += 1;
     $("boot-fill").style.width = `${Math.min(100, (this.done / this.total) * 100)}%`;
     if (msg) $("boot-status").textContent = msg;
   },
   async finish() {
     $("boot-fill").style.width = "100%";
-    await sleep(Math.max(0, 3200 - (performance.now() - this.t0))); // let the logo land and the slides swirl
+    await sleep(Math.max(0, 1100 - (performance.now() - this.t0))); // just long enough for the logo to land
     $("boot-status").textContent = "READY";
     $("boot-status").classList.add("ready");
     $("boot-logo").classList.add("shine");
-    await sleep(500);
-    bootFx.warp(); // slides rush past into the game
-    await sleep(550);
+    await sleep(150);
+    bootFx.warp(); // rows of slides slide off sideways into the game
+    await sleep(250);
     $("boot").classList.add("out");
-    setTimeout(() => { bootFx.stop(); $("boot").remove(); }, 600);
+    setTimeout(() => { bootFx.stop(); $("boot").remove(); }, 320);
   },
 };
 boot.init();
@@ -146,7 +147,8 @@ async function load() {
   // warm the cache with every clip so rounds start instantly
   const clips = rounds.map((r) => Promise.all([r.clip, r.reveal, r.cam, r.cam_reveal].filter(Boolean)
     .map((u) => fetch(u).then((x) => x.blob()).catch(() => null))).then(() => boot.progress("LOADING CLIPS OF CHRIS…")));
-  await Promise.all([document.fonts.ready, ...clips]);
+  // only the first round's clips gate the boot screen; the rest keep loading in the background
+  await Promise.all([document.fonts.ready, clips[0]]);
   boot.progress("WARMING UP CHRISGPT…");
   if (STUDY) {
     const lec = rounds[0].lecture;
