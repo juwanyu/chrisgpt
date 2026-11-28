@@ -1,15 +1,14 @@
 /* Lab page: reuses the game's palette, fonts and pixel panels from style.css */
 body.lab { overflow: auto; height: auto; min-height: 100%; }
 .lab a { color: var(--gold); }
-.lab-nav {
-  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 14px max(20px, calc((100vw - 1140px) / 2)); background: #10131fe8; backdrop-filter: blur(4px);
-  box-shadow: 0 2px 0 #262c45;
+/* same top nav as the game (style.css .site-nav), pinned; plus an "on this page" row */
+.lab .site-nav { position: sticky; top: 0; z-index: 21; }
+.lab-sub {
+  position: sticky; top: 46px; z-index: 20; display: flex; justify-content: center; gap: 4px; flex-wrap: wrap;
+  padding: 6px 12px; background: #10131fe8; backdrop-filter: blur(4px); box-shadow: 0 2px 0 #1c2136;
 }
-.lab-nav .logo { font-size: 16px; text-decoration: none; color: var(--text); }
-.nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
-.nav-links a { font: 600 14px/1 var(--pixel); color: var(--soft); text-decoration: none; letter-spacing: 1px; }
-.nav-links a:hover { color: var(--gold); }
+.lab-sub a { font: 600 13px/1 var(--pixel); color: var(--muted); text-decoration: none; letter-spacing: 1px; padding: 6px 10px; }
+.lab-sub a:hover { color: var(--gold); background: #1b2036; }
 
 .lab-main { width: min(1140px, calc(100vw - 40px)); margin: 0 auto; padding: 0 0 60px; }
 .lab .btn { text-decoration: none; display: inline-block; }
@@ -29,7 +28,7 @@ body.lab { overflow: auto; height: auto; min-height: 100%; }
 .credit b { color: var(--text); }
 
 /* sections */
-.sec { padding: 46px 0 10px; scroll-margin-top: 70px; }
+.sec { padding: 46px 0 10px; scroll-margin-top: 96px; }
 .sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
 .sec-head .num { font: 14px/1 var(--arcade); color: var(--cardinal); }
 .sec-head h2 { font: clamp(16px, 2.2vw, 22px)/1.4 var(--arcade); margin: 0; text-shadow: 3px 3px 0 #000; }
@@ -117,7 +116,7 @@ body.lab { overflow: auto; height: auto; min-height: 100%; }
 @media (max-width: 900px) {
   .eq-grid, .split, .callouts, .headline { grid-template-columns: 1fr; }
   .hero-stats { grid-template-columns: repeat(2, 1fr); }
-  .nav-links { display: none; }
+  .lab-sub { display: none; }
   .hero { padding-top: 44px; }
   .pitch { font-size: 18px; }
   .map-stat { text-align: left; }
@@ -174,12 +173,3 @@ body.lab { overflow: auto; height: auto; min-height: 100%; }
 .scale .row span { grid-row: span 2; font: 600 14px/1 var(--pixel); color: var(--soft); }
 @media (max-width: 760px) { .bots { grid-template-columns: repeat(3, 1fr); } .same-job { grid-template-columns: 1fr; } }
 .scale .row b { text-align: left; } .scale .cap-note, .same-job .cap-note { text-align: left; }
-
-/* phones: keep a way back to the game; drop the in-page section links */
-@media (max-width: 900px) {
-  .lab-nav { padding: 10px 12px; }
-  .lab-nav .nav-links { display: flex; gap: 6px; flex-wrap: nowrap; }
-  .lab-nav .nav-links a[href^="#"] { display: none; }
-  .lab-nav .nav-links a { font-size: 13px; padding: 8px 10px; background: #1b2036; box-shadow: inset 0 0 0 2px #2d3558; white-space: nowrap; }
-  .lab-nav .nav-links a.play { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
-}

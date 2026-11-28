@@ -547,15 +547,16 @@ button, input { font-family: inherit; }
 .site-nav .logo { font: 15px/1 var(--arcade); color: var(--text); text-decoration: none; letter-spacing: 2px; }
 .site-nav .logo span { color: var(--cardinal); }
 .site-nav .nav-links { display: flex; gap: 6px; }
-.site-nav .nav-links a, .site-nav .nav-links button { font: 600 15px/1 var(--pixel); color: var(--soft); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 8px 12px; letter-spacing: .5px; }
+.site-nav .nav-links a, .site-nav .nav-links button { display: inline-flex; align-items: center; gap: 7px; height: 46px; margin: 0; font: 600 15px/1 var(--pixel); color: var(--soft); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 0 12px; letter-spacing: .5px; white-space: nowrap; }
 .site-nav .nav-links a:hover, .site-nav .nav-links button:hover { color: var(--gold); background: #1b2036; }
 .site-nav .nav-links .on { color: var(--gold); box-shadow: inset 0 -3px 0 var(--gold); }
 @media (max-width: 760px) { .site-nav .logo { display: none; } .site-nav .nav-links { width: 100%; justify-content: space-between; } .site-nav .nav-links a, .site-nav .nav-links button { font-size: 12px; padding: 8px 4px; } }
 .board-modal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(6,8,16,.75); }
 .board-card { width: min(520px, 92vw); position: relative; text-align: left; }
-.board-card .x { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
-.board-card .x:hover { color: var(--gold); }
+.board-card > .x { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+.board-card > .x:hover { color: var(--gold); }
 .board-note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+.lb li:not(:has(span)) { display: block; color: var(--muted); } /* "No scores yet" row: full width, not squeezed into the rank column */
 
 /* ---- result card: rules table + meaning map ---- */
 .rules { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 3px; }

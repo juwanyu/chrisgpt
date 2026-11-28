@@ -13,13 +13,18 @@
   <link rel="stylesheet" href="css/lab.css" />
 </head>
 <body class="lab">
-  <nav class="lab-nav">
+  <nav class="site-nav" aria-label="ChrisGPT">
     <a class="logo" href="./">CHRIS<span>GPT</span></a>
     <div class="nav-links">
-      <a href="./" class="play">▶ Play</a><a href="./?study=">📚 Study</a>
-      <a href="#model">Model</a><a href="#compare">Results</a><a href="#scaling">Scaling</a>
-      <a href="#concepts">Concepts</a><a href="#map">Surprise map</a><a href="#honesty">Method</a>
+      <a href="./" id="nav-play"><i>▶</i> Play</a>
+      <a href="./?study=" id="study-open"><i>📚</i> Study<span class="long"> for the final</span></a>
+      <a href="lab" id="nav-how" class="on" aria-current="page"><i>🔬</i> How it works</a>
+      <a href="./?board" id="board-open"><i>🏆</i> Leaderboard</a>
     </div>
+  </nav>
+  <nav class="lab-sub" aria-label="On this page">
+    <a href="#model">Model</a><a href="#compare">Results</a><a href="#scaling">Scaling</a>
+    <a href="#concepts">Concepts</a><a href="#map">Surprise map</a><a href="#honesty">Method</a>
   </nav>
 
   <main class="lab-main">
@@ -197,5 +202,6 @@
 
   <div class="tip hidden" id="tip"></div>
   <script type="module" src="js/lab.js"></script>
+  <script type="module" src="js/nav.js"></script>
 </body>
 </html>
