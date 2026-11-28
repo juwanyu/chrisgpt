@@ -1,7 +1,9 @@
 // Leaderboard + anonymous logging. Uses Supabase RPCs in production, the local server.py in dev.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 
-const remote = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+// local dev/tests (localhost) never touch the real database
+const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+const remote = !!(SUPABASE_URL && SUPABASE_ANON_KEY) && !isLocal;
 
 async function rpc(fn, args) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
