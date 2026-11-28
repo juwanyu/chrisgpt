@@ -53,11 +53,12 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('.end-left').style.maxHeight='none'")
     pg.locator(".end-left").screenshot(path=str(out / f"{tag}_3_report.png"))
     pg.evaluate("document.querySelector('.end-left').style.maxHeight=''")
-    pg.fill("#lb-name", name)
-    pg.click("#lb-submit")
-    time.sleep(1)
-    pg.screenshot(path=str(out / f"{tag}_4_board.png"))
-    print("board:", pg.inner_text("#lb").replace("\n", " | "))
+    if "localhost" in BASE or "127.0.0.1" in BASE:  # never post test scores to the real leaderboard
+        pg.fill("#lb-name", name)
+        pg.click("#lb-submit")
+        time.sleep(1)
+        pg.screenshot(path=str(out / f"{tag}_4_board.png"))
+        print("board:", pg.inner_text("#lb").replace("\n", " | "))
     # unlimited play: NEXT GAME must load a different, unplayed game
     pg.click("#again-btn"); time.sleep(4.5)
     gid2, _ = rounds_for(pg)
