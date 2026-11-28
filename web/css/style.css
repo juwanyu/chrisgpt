@@ -159,6 +159,7 @@ button, input { font-family: inherit; }
 .start .ladder { margin: 0 0 22px; }
 .start .ladder span { text-align: center; }
 .start .btn.primary { min-width: 240px; }
+.start .btn.play-big { min-width: 300px; font-size: 30px; padding: 22px 40px; margin-top: 6px; }
 .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0 20px; }
 .ladder span { font: 700 14px/1 var(--pixel); padding: 10px 6px 9px; background: #1f2540; box-shadow: inset 0 0 0 2px currentColor; letter-spacing: 1px; }
 .ladder small { display: block; font: 600 12px/1 var(--pixel); color: var(--soft); margin-top: 6px; letter-spacing: 0; }

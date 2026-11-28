@@ -165,14 +165,13 @@ async function load() {
     $("day-label").textContent = `STUDY · LECTURE ${lec.num}`;
     $("start-kicker").textContent = `STUDY MODE · LECTURE ${lec.num}: ${lec.title.toUpperCase()}`;
     document.querySelector("#start-card h1").textContent = "Fill in the key terms.";
-    document.querySelector("#start-card p").innerHTML = `7 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them.`;
-    document.querySelector("#start-card .start-sub").textContent = "First letter shown. ChrisGPT plays too.";
-    $("start-ladder").classList.add("hidden");
+    $("start-kicker").classList.remove("hidden");
+    $("start-card").querySelector("h1").insertAdjacentHTML("afterend", `<p>7 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them.</p>`);
+    const sub = document.querySelector("#start-card .start-sub");
+    sub.textContent = "First letter shown. ChrisGPT plays too."; sub.classList.remove("hidden");
     $("nav-play").classList.remove("on"); $("study-open").classList.add("on");
   } else {
-    const n = played().length;
     $("day-label").textContent = `GAME #${gameNo}`;
-    $("start-kicker").textContent = n ? `CS109 · RANDOM CLIPS · ${n} PLAYED` : `CS109 · RANDOM CLIPS`;
   }
   setRound(0);
   boot.finish();
