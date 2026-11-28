@@ -27,15 +27,42 @@
     <header class="hero">
       <div class="kicker">STANFORD CS109 · PROBABILITY CHALLENGE · THE LAB</div>
       <h1>Inside ChrisGPT</h1>
-      <p class="pitch">Every chatbot is a next-word predictor. ChrisGPT is one you can see inside: built from scratch with
-        CS109 probability on <b id="hero-words">277,418</b> words of Chris Gregg's lectures. No neural nets, no internet,
-        just counting, maximum likelihood and Bayes.</p>
+      <p class="pitch"><b>Every chatbot is a next-word predictor.</b> ChatGPT, Claude, Gemini and Llama all do one thing over and over:
+        read the text so far, put a probability on every possible next word, pick one, repeat.
+        ChrisGPT does exactly the same job, small enough to see inside: built from scratch with CS109 probability on
+        <b id="hero-words">277,418</b> words of Chris Gregg's lectures. No neural nets, no internet, just counting, maximum likelihood and Bayes.</p>
+
+      <div class="family" aria-label="Chatbots are all next-word predictors">
+        <div class="bots">
+          <div class="bot-card"><span class="mono" style="--c:#10a37f">G</span><b>ChatGPT</b><small>OpenAI</small></div>
+          <div class="bot-card"><span class="mono" style="--c:#d97757">C</span><b>Claude</b><small>Anthropic</small></div>
+          <div class="bot-card"><span class="mono" style="--c:#4285f4">G</span><b>Gemini</b><small>Google</small></div>
+          <div class="bot-card"><span class="mono" style="--c:#0866ff">L</span><b>Llama</b><small>Meta</small></div>
+          <div class="bot-card me"><span class="mono" style="--c:#8c1515">C</span><b>ChrisGPT</b><small>this project</small></div>
+        </div>
+        <div class="same-job">
+          <div class="prompt">“…get the area under that <i class="blank">____</i>”</div>
+          <div class="arrow">→ P( next word | text so far ) →</div>
+          <ol class="mini-bars">
+            <li><span>curve</span><i style="--w:100%"></i><b>39%</b></li>
+            <li><span>we</span><i style="--w:9%"></i><b>3%</b></li>
+            <li><span>you</span><i style="--w:7%"></i><b>3%</b></li>
+          </ol>
+          <div class="cap-note">ChrisGPT's real prediction for a clip from Lecture 9 (it never saw that lecture's clip).</div>
+        </div>
+        <div class="scale">
+          <div class="row"><span>ChrisGPT</span><i style="--w:41%"></i><b>277 thousand words · 23 lectures</b></div>
+          <div class="row big"><span>Big chatbots</span><i style="--w:100%"></i><b>trillions of words · the internet, books, code</b></div>
+          <div class="cap-note">Same idea, about 50 million times more text (e.g. Meta reports ~15 trillion tokens for Llama 3; most companies don't publish exact numbers),
+            plus a neural network instead of counting. Bar lengths on a log scale.</div>
+        </div>
+      </div>
       <div class="hero-stats" id="hero-stats"></div>
       <div class="hero-actions">
-        <a class="btn primary" href="index.html">▶ PLAY TODAY'S CHALLENGE</a>
+        <a class="btn primary" href="./">▶ PLAY: OUT-GUESS CHRISGPT</a>
         <a class="btn" href="#map">⤓ STUDY WITH THE SURPRISE MAP</a>
       </div>
-      <div class="credit">made by <b>Justin Yu</b> · justinyu@stanford.edu</div>
+      <div class="credit">made by <b>Justin Yu</b> for the CS109 Probability Challenge · justinyu@stanford.edu</div>
     </header>
 
     <!-- 2. the model -->
@@ -162,7 +189,7 @@
         </ul>
       </div>
       <div class="foot">
-        <a class="btn primary" href="index.html">▶ PLAY TODAY'S CHALLENGE</a>
+        <a class="btn primary" href="./">▶ PLAY: OUT-GUESS CHRISGPT</a>
         <div class="credit">made by <b>Justin Yu</b> · justinyu@stanford.edu · Stanford CS109, Autumn 2026</div>
       </div>
     </section>
