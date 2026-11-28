@@ -1,3 +1,4 @@
+import { startBootFx } from "./bootfx.js";
 import { makeScene } from "./scene.js";
 import { sfx, sound } from "./sfx.js";
 import { scoreGuess, normalize, MULT, TIERS } from "./scoring.js";
@@ -64,6 +65,7 @@ function wipe(mid) {
 }
 
 // ---------- boot screen ----------
+const bootFx = startBootFx($("boot-fx"));
 const boot = {
   t0: performance.now(), done: 0, total: 1,
   init() {
@@ -77,13 +79,15 @@ const boot = {
   },
   async finish() {
     $("boot-fill").style.width = "100%";
-    await sleep(Math.max(0, 2300 - (performance.now() - this.t0))); // let the logo land
+    await sleep(Math.max(0, 3200 - (performance.now() - this.t0))); // let the logo land and the slides swirl
     $("boot-status").textContent = "READY";
     $("boot-status").classList.add("ready");
     $("boot-logo").classList.add("shine");
-    await sleep(650);
+    await sleep(500);
+    bootFx.warp(); // slides rush past into the game
+    await sleep(550);
     $("boot").classList.add("out");
-    setTimeout(() => $("boot").remove(), 600);
+    setTimeout(() => { bootFx.stop(); $("boot").remove(); }, 600);
   },
 };
 boot.init();
@@ -150,7 +154,7 @@ async function load() {
     $("start-kicker").textContent = `STUDY MODE · LECTURE ${lec.num}: ${lec.title.toUpperCase()}`;
     document.querySelector("#start-card h1").textContent = "Fill in the key terms.";
     document.querySelector("#start-card p").innerHTML = `7 CS109 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them. First letter shown. ChrisGPT plays too.`;
-    $("study-open").textContent = "📚 Pick a different lecture";
+    $("nav-play").classList.remove("on"); $("study-open").classList.add("on");
   } else {
     const n = played().length;
     $("day-label").textContent = `GAME #${gameNo} OF ${GAMES.length}`;
@@ -647,7 +651,22 @@ async function openPicker() {
   $("start-card").classList.add("hidden");
   $("picker").classList.remove("hidden");
 }
-$("study-open").addEventListener("click", openPicker);
+$("study-open").addEventListener("click", () => (phase === "title" ? openPicker() : (location.href = "./?study=")));
+
+// leaderboard from the top nav
+$("board-open").addEventListener("click", async () => {
+  $("board-modal").classList.remove("hidden");
+  $("board-list").innerHTML = "<li>Loading…</li>"; $("board-note").textContent = "";
+  try {
+    const data = await getBoard(today(), PLAYER);
+    $("board-list").innerHTML = (data.entries || []).slice(0, 15).map((e, i) => `<li class="${e.you ? "you" : ""}"><span class="r">${i + 1}</span>
+      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/7 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("") || "<li>No scores yet today. Be the first!</li>";
+    $("board-note").textContent = `${data.total} player${data.total === 1 ? "" : "s"} today · your best game of the day counts`;
+  } catch { $("board-list").innerHTML = "<li>Leaderboard is offline right now.</li>"; }
+});
+const closeBoard = () => $("board-modal").classList.add("hidden");
+$("board-close").addEventListener("click", closeBoard);
+$("board-modal").addEventListener("click", (e) => { if (e.target.id === "board-modal") closeBoard(); });
 $("picker-close").addEventListener("click", () => { if (STUDY) location.search = ""; else { $("picker").classList.add("hidden"); $("start-card").classList.remove("hidden"); } });
 $("picker-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) location.search = `?study=${b.dataset.id}`; });
 if (new URLSearchParams(location.search).has("study") && !STUDY) setTimeout(openPicker, 0);

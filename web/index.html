@@ -13,15 +13,35 @@
 <body>
   <!-- boot / loading screen -->
   <section class="boot" id="boot" aria-label="Loading ChrisGPT">
+    <canvas class="boot-fx" id="boot-fx" aria-hidden="true"></canvas>
     <div class="boot-inner">
       <div class="boot-kicker">STANFORD CS109 · PROBABILITY CHALLENGE</div>
       <h1 class="boot-logo" id="boot-logo" aria-label="ChrisGPT"></h1>
-      <div class="boot-tag">Finish Chris's sentence.</div>
+      <div class="boot-tag">Can you out-guess an AI trained on Chris?</div>
       <div class="boot-bar"><i id="boot-fill"></i></div>
       <div class="boot-status" id="boot-status">LOADING LECTURES…</div>
     </div>
-    <div class="boot-credit">made by <b>Justin Yu</b> · justinyu@stanford.edu</div>
+    <div class="boot-credit">made by <b>Justin Yu</b> for the <b>CS109 Probability Challenge</b> · Stanford, Autumn 2026<small>justinyu@stanford.edu</small></div>
   </section>
+
+  <nav class="site-nav" aria-label="ChrisGPT">
+    <a class="logo" href="./">CHRIS<span>GPT</span></a>
+    <div class="nav-links">
+      <a href="./" id="nav-play" class="on">▶ Play</a>
+      <button type="button" id="study-open">📚 Study for the final</button>
+      <a href="lab">🔬 How it works</a>
+      <button type="button" id="board-open">🏆 Leaderboard</button>
+    </div>
+  </nav>
+
+  <div class="board-modal hidden" id="board-modal" role="dialog" aria-label="Today's leaderboard">
+    <div class="card board-card">
+      <button class="x" id="board-close" aria-label="Close">✕</button>
+      <div class="kicker">TODAY'S TOP SCORES</div>
+      <ol class="lb" id="board-list"></ol>
+      <p class="board-note" id="board-note"></p>
+    </div>
+  </div>
 
   <div class="app">
     <!-- HUD -->
@@ -70,14 +90,10 @@
       <!-- start card -->
       <section class="card start" id="start-card">
         <div class="kicker" id="start-kicker">STANFORD CS109 · DAILY</div>
-        <h1>Can you out-guess the AI?</h1>
-        <p>A lecture clip stops right before Chris says a word.<br />You and <b>ChrisGPT</b>, an AI trained only on Chris's lectures, both guess it.<br />Most points after 7 rounds wins.</p>
-        <div class="howto">7 rounds · <b class="t-easy">EASY</b> → <b class="t-impossible">IMPOSSIBLE</b> · less time, more points</div>
+        <h1>Out-guess the AI.</h1>
+        <p>Chris stops mid-sentence. Type the word he says next.<br />ChrisGPT, an AI trained only on his lectures, is guessing too.</p>
+        <div class="howto">7 rounds · <b class="t-easy">EASY</b> → <b class="t-impossible">IMPOSSIBLE</b> · most points wins</div>
         <button class="btn primary" id="start-btn">▶ PRESS START</button>
-        <div class="start-links">
-          <button class="linkish" id="study-open">📚 Study for the final</button>
-          <a class="linkish" href="lab.html">🔬 How ChrisGPT works</a>
-        </div>
       </section>
 
       <!-- study mode recall quiz (randomized: practiced vs held-out terms) -->
@@ -116,13 +132,13 @@
             </div>
           </div>
           <div class="formula" id="formula"></div>
+          <div class="sec-title">HOW CHRISGPT GUESSED</div>
+          <ol class="work" id="work"></ol>
           <div class="lock-note" id="lock-note"></div>
         </div>
         <div class="res-right">
           <div class="sec-title">CHRISGPT'S TOP 5 FOR THIS BLANK</div>
           <ol class="bars" id="bars"></ol>
-          <div class="sec-title">HOW IT GUESSED</div>
-          <ol class="work" id="work"></ol>
           <div class="result-actions">
             <button class="btn" id="hear-btn">⟲ HEAR IT</button>
             <button class="btn primary" id="next-btn">NEXT ROUND ▶</button>

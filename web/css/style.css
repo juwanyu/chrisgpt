@@ -17,7 +17,7 @@
   --t-hard: #ff9a3c;
   --t-impossible: #c58bff;
   --px: 4px;
-  --stage-w: min(1500px, calc(100vw - 40px), calc((100vh - 330px) * 2.1818));
+  --stage-w: min(1500px, calc(100vw - 40px), calc((100vh - 376px) * 2.1818));
   --arcade: "Press Start 2P", monospace;
   --pixel: "Pixelify Sans", monospace;
 }
@@ -37,7 +37,7 @@ button, input { font-family: inherit; }
 .howto b { font-weight: 700; }
 
 .app {
-  height: 100vh;
+  height: calc(100vh - 46px);
   width: var(--stage-w);
   margin: 0 auto;
   display: grid;
@@ -377,7 +377,9 @@ button, input { font-family: inherit; }
 }
 .boot.out { animation: boot-out .5s steps(5) forwards; }
 @keyframes boot-out { to { opacity: 0; visibility: hidden; } }
-.boot-inner { text-align: center; }
+.boot-fx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.boot::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 46%, transparent 40%, rgba(5,6,14,.85) 100%), linear-gradient(to top, rgba(8,10,20,.95) 0 60px, transparent 120px); }
+.boot-inner { text-align: center; position: relative; z-index: 2; padding: 34px 54px 30px; background: radial-gradient(closest-side, rgba(10,12,24,.92) 55%, rgba(10,12,24,.6) 80%, transparent); }
 .boot-kicker { font: 600 13px/1 var(--pixel); letter-spacing: 4px; color: var(--cardinal); margin-bottom: 26px; opacity: 0; animation: rise .4s steps(4) .2s forwards; }
 .boot-logo { margin: 0; font: clamp(34px, 7vw, 76px)/1 var(--arcade); letter-spacing: 4px; display: flex; justify-content: center; }
 .boot-logo span { display: inline-block; opacity: 0; transform: translateY(-60px); animation: drop-in .5s steps(6) forwards; text-shadow: 5px 5px 0 var(--cardinal-deep); }
@@ -394,8 +396,9 @@ button, input { font-family: inherit; }
 }
 .boot-status { font: 600 13px/1 var(--pixel); letter-spacing: 3px; color: var(--muted); margin-top: 14px; min-height: 13px; }
 .boot-status.ready { color: var(--gold); animation: blink 1s steps(2) infinite; }
-.boot-credit { position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; font: 500 15px/1 var(--pixel); color: var(--muted); letter-spacing: 1px; opacity: 0; animation: rise .4s steps(4) 1.4s forwards; }
+.boot-credit { position: absolute; z-index: 2; bottom: 22px; line-height: 1.5 !important; text-shadow: 0 2px 0 #000; left: 0; right: 0; text-align: center; font: 500 15px/1 var(--pixel); color: var(--muted); letter-spacing: 1px; opacity: 0; animation: rise .4s steps(4) 1.4s forwards; }
 .boot-credit b { color: var(--text); font-weight: 700; }
+.boot-credit small { display: block; font-size: 12px; opacity: .7; }
 
 /* ---------- v4: duel UI ---------- */
 .record { font: 600 12px/1 var(--pixel); color: var(--muted); margin-top: 8px; letter-spacing: 1px; }
@@ -529,3 +532,18 @@ button, input { font-family: inherit; }
 .robot p { font-size: 15px; line-height: 1.45; color: var(--soft); margin: -6px 0 18px; }
 .robot b.you { color: var(--gold); } .robot b.bot { color: #8fa6ff; }
 @keyframes pop { from { opacity: 0; transform: translateY(4px); } }
+
+/* ---- site nav (top bar, like a normal website) ---- */
+.site-nav { height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 max(20px, calc((100vw - var(--stage-w)) / 2)); background: #10131f; box-shadow: 0 2px 0 #262c45; position: relative; z-index: 30; }
+.site-nav .logo { font: 15px/1 var(--arcade); color: var(--text); text-decoration: none; letter-spacing: 2px; }
+.site-nav .logo span { color: var(--cardinal); }
+.site-nav .nav-links { display: flex; gap: 6px; }
+.site-nav .nav-links a, .site-nav .nav-links button { font: 600 15px/1 var(--pixel); color: var(--soft); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 8px 12px; letter-spacing: .5px; }
+.site-nav .nav-links a:hover, .site-nav .nav-links button:hover { color: var(--gold); background: #1b2036; }
+.site-nav .nav-links .on { color: var(--gold); box-shadow: inset 0 -3px 0 var(--gold); }
+@media (max-width: 760px) { .site-nav .logo { display: none; } .site-nav .nav-links { width: 100%; justify-content: space-between; } .site-nav .nav-links a, .site-nav .nav-links button { font-size: 12px; padding: 8px 4px; } }
+.board-modal { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(6,8,16,.75); }
+.board-card { width: min(520px, 92vw); position: relative; text-align: left; }
+.board-card .x { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+.board-card .x:hover { color: var(--gold); }
+.board-note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
