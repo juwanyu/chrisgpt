@@ -29,6 +29,17 @@ const fake = { tier: "EASY", answer: { norm: "zero", display: "zero" },
   model: { top: [{ w: "0", p: 0.5 }], ranked: [["0", 0.5, 0.01], ["zero", 0.1, 0.01]], p_unseen: 1e-6, p_answer: 0.1 } };
 check(scoreGuess("0", fake).tier === "exact", "'0' = 'zero'");
 check(scoreGuess("Zero", fake).bot.tier === "exact", "bot '0' = 'zero'");
-console.log(`${day.rounds.length} rounds checked`);
+// spamming one generic CS109 word every round must not beat ChrisGPT
+import { readdirSync } from "node:fs";
+const all = readdirSync(new URL("rounds/", root)).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(new URL(`rounds/${f}`, root))));
+const botAvg = all.reduce((t, r) => t + scoreGuess("", r).bot.base, 0) / all.length;
+for (const g of ["probability", "distribution", "variable", "random", "data", "value", "number", "sample", "function", "x"]) {
+  const avg = all.reduce((t, r) => t + scoreGuess(g, r).you.base, 0) / all.length;
+  if (process.env.VERBOSE) console.log(`spam '${g}': ${avg.toFixed(1)} base/round (ChrisGPT ${botAvg.toFixed(1)})`);
+  check(avg < 0.5 * botAvg, `spamming '${g}' averages ${avg.toFixed(1)} base vs ChrisGPT ${botAvg.toFixed(1)}`);
+}
+const curve = all.find((r) => r.answer.norm === "curve");
+if (curve) check(scoreGuess("integral", curve).you.tier === "meaning" && scoreGuess("integral", curve).points > 0, "integral earns meaning points for curve");
+console.log(`${day.rounds.length} game rounds + ${all.length} round files checked`);
 console.log(fails ? `${fails} FAILURES` : "all checks passed");
 process.exit(fails ? 1 : 0);

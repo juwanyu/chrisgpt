@@ -53,7 +53,7 @@
       <div class="hud-mid">
         <div class="logo">CHRIS<span>GPT</span></div>
         <div class="pips" id="pips"></div>
-        <div class="pip-label" id="pip-label">7 ROUNDS · EASY → IMPOSSIBLE</div>
+        <div class="pip-label" id="pip-label">4 ROUNDS · EASY → IMPOSSIBLE</div>
       </div>
       <div class="panel hud-box right">
         <div class="cap">SCORE</div>
@@ -92,7 +92,7 @@
         <div class="kicker" id="start-kicker">STANFORD CS109 · DAILY</div>
         <h1>Out-guess the AI.</h1>
         <p>Chris stops mid-sentence. Type the word he says next.<br />ChrisGPT, an AI trained only on his lectures, is guessing too.</p>
-        <div class="howto">7 rounds · <b class="t-easy">EASY</b> → <b class="t-impossible">IMPOSSIBLE</b> · most points wins</div>
+        <div class="howto">4 rounds · <b class="t-easy">EASY</b> → <b class="t-impossible">IMPOSSIBLE</b> · most points wins</div>
         <button class="btn primary" id="start-btn">▶ PRESS START</button>
       </section>
 
@@ -131,14 +131,18 @@
               <b class="pts" id="bot-pts">+0</b>
             </div>
           </div>
+          <div class="sec-title">HOW YOUR POINTS WERE SCORED · BEST RULE COUNTS</div>
+          <ol class="rules" id="rules"></ol>
           <div class="formula" id="formula"></div>
-          <div class="sec-title">HOW CHRISGPT GUESSED</div>
-          <ol class="work" id="work"></ol>
           <div class="lock-note" id="lock-note"></div>
         </div>
         <div class="res-right">
-          <div class="sec-title">CHRISGPT'S TOP 5 FOR THIS BLANK</div>
+          <div class="sec-title" id="mean-title">WORDS CHRIS USES LIKE THIS ONE</div>
+          <ol class="bars mean" id="mean-bars"></ol>
+          <p class="mean-note" id="mean-note"></p>
+          <div class="sec-title">CHRISGPT'S PREDICTION · MADE BEFORE THE REVEAL</div>
           <ol class="bars" id="bars"></ol>
+          <details class="how"><summary>How ChrisGPT computed its prediction</summary><ol class="work" id="work"></ol></details>
           <div class="result-actions">
             <button class="btn" id="hear-btn">⟲ HEAR IT</button>
             <button class="btn primary" id="next-btn">NEXT ROUND ▶</button>
@@ -155,7 +159,7 @@
 
     <footer class="controls" id="controls">
       <div class="timer panel" id="timer" aria-live="off">
-        <b id="timer-n">7</b>
+        <b id="timer-n">10</b>
         <span class="timer-bar"><i id="timer-fill"></i></span>
       </div>
       <div class="status" id="status">Press start to begin.</div>

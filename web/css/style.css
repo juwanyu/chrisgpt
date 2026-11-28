@@ -547,3 +547,33 @@ button, input { font-family: inherit; }
 .board-card .x { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
 .board-card .x:hover { color: var(--gold); }
 .board-note { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+
+/* ---- result card: rules table + meaning map ---- */
+.rules { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 3px; }
+.rules li { display: grid; grid-template-columns: 18px minmax(0, 1.1fr) minmax(0, 1fr) 58px; gap: 8px; align-items: center; padding: 6px 8px; background: #141930; font-size: 14px; color: var(--muted); }
+.rules li .mk { font-weight: 700; color: var(--red); }
+.rules li.ok .mk { color: var(--green); }
+.rules li .nm b { display: block; font: 600 12px/1.1 var(--pixel); letter-spacing: 1px; color: var(--soft); }
+.rules li .nm small { font-size: 12px; }
+.rules li .dt { font-size: 13px; line-height: 1.2; }
+.rules li .pt { font: 13px/1 var(--arcade); text-align: right; color: var(--muted); }
+.rules li .pt small { font: 600 11px var(--pixel); opacity: .7; }
+.rules li.best { background: #2a2412; box-shadow: inset 0 0 0 2px var(--gold); color: var(--text); }
+.rules li.best .nm b, .rules li.best .pt { color: var(--gold); }
+.formula { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.formula .big { font: 15px/1 var(--arcade); }
+.formula .bot { color: #9fb2ff; font-size: 14px; } .formula .bot b { color: #9fb2ff; }
+.lock-note b { color: var(--soft); }
+.bars.mean li { grid-template-columns: 16px 150px 1fr 58px; }
+.bars.mean .bar i { background: #b98a2a; }
+.bars.mean li.you .w, .bars.mean li.you .pc { color: var(--gold); }
+.bars.mean li.you .bar i { background: var(--gold); }
+.bars.mean li.gap { margin-top: 6px; }
+.mean-note { font-size: 14px; line-height: 1.4; color: var(--soft); margin: 8px 0 14px; }
+.mean-note b { color: var(--gold); font-weight: 600; }
+.mean-note .dim { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.how { margin-top: 10px; }
+.how summary { cursor: pointer; font: 600 13px/1 var(--pixel); color: var(--muted); letter-spacing: 1px; padding: 6px 0; }
+.how summary:hover { color: var(--gold); }
+.how .work { margin-top: 6px; }
+.rules { width: 100%; box-sizing: border-box; }

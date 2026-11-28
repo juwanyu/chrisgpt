@@ -27,8 +27,8 @@ def load_db():
 
 
 def max_score(day):
-    """Highest possible game score: 7 rounds of EXACT 100 x (1+1+2+2+3+3+5)."""
-    return 1700, 7
+    """Highest possible game score: 4 rounds of EXACT 100 x (1+2+3+5)."""
+    return 1100, 4
 
 
 def board(db, day):

@@ -1,22 +1,32 @@
-// ChrisGPT scoring: four clear tiers, the same rules for you and for ChrisGPT.
+// ChrisGPT scoring: the same rules for you and for ChrisGPT. Base points (0-100), then x difficulty.
 //
-//   EXACT      100  the word Chris said ("0" = "zero", any capitalization/punctuation)
-//   SO CLOSE    60  same word family ("variable" for "variables", "calculate" for "calculation")
-//   PLAUSIBLE   25  a word that genuinely fits here: ChrisGPT ranks it in its top 10 for this
-//                   blank AND the context makes it at least 2x likelier than usual
-//                   (lift = P(word | clip) / P(word) >= 2, so "the" doesn't count; CS109 L2)
-//   MISS         0
-//   x difficulty: EASY x1, MEDIUM x2, HARD x3, IMPOSSIBLE x5
+//   EXACT              100  the word Chris said ("0" = "zero", any capitalization/punctuation)
+//   SAME WORD           80  same word, different form ("variable" for "variables")
+//   CLOSE IN MEANING  5-70  a word Chris uses in the same contexts as his word ("integral" for "curve").
+//                           Similarity = cosine of PPMI vectors built from Chris's lectures
+//                           (PMI = log P(w,c) / P(w)P(c): how much more two words co-occur than if
+//                           independent, L2). Points fall with the log of its rank among all words:
+//                           70 * (1 - ln(rank) / ln(201)): #1 -> 70, #10 -> 39, #50 -> 18, #200 -> 0.
+//   CLOSE NUMBER      0-60  a number near Chris's number: 60 * (1 - |log10(guess / answer)|)
+//   FITS THE SENTENCE   25  ChrisGPT ranks it top 10 here AND the context makes it >= 2x likelier
+//                           than usual (lift = P(word | clip) / P(word); so "the" never counts)
+//   MISS                 0  function words ("the", "and", "we") never earn meaning points
+//   You get the best rule that applies.  x difficulty: EASY x1, MEDIUM x2, HARD x3, IMPOSSIBLE x5
 //
-// ChrisGPT's guess is simply its most likely word (argmax P(word | clip)).
+// ChrisGPT's guess is simply its most likely word (argmax P(word | clip)); it never sees the answer.
 
 export const MULT = { EASY: 1, MEDIUM: 2, HARD: 3, IMPOSSIBLE: 5 };
 export const TIERS = {
   exact: { pts: 100, label: "EXACT", cls: "g" },
-  close: { pts: 60, label: "SO CLOSE", cls: "y" },
-  plausible: { pts: 25, label: "PLAUSIBLE", cls: "b" },
+  close: { pts: 80, label: "SAME WORD", cls: "g" },
+  meaning: { pts: 70, label: "CLOSE IN MEANING", cls: "y" },
+  number: { pts: 60, label: "CLOSE NUMBER", cls: "y" },
+  plausible: { pts: 25, label: "FITS THE SENTENCE", cls: "b" },
   miss: { pts: 0, label: "MISS", cls: "r" },
 };
+export const MEANING_MAX = 70, MEANING_N = 200;
+export const meaningPts = (rank) => Math.max(0, Math.round(MEANING_MAX * (1 - Math.log(rank) / Math.log(MEANING_N + 1))));
+export const numberPts = (g, a) => Math.max(0, Math.round(60 * (1 - Math.abs(Math.log10(g / a)))));
 const LIFT = 2;
 const TOP_K = 10;
 const TOKEN = /[a-z0-9]+(?:'[a-z]+)?/;
@@ -58,28 +68,49 @@ function lookup(round) {
   return cache.get(round);
 }
 
+const isNum = (w) => /^\d+(\.\d+)?$/.test(canon(w || ""));
+
+// Every rule is evaluated (so the result card can show all of them); the best one counts.
 function judge(word, round) {
   const map = lookup(round);
   const ans = round.answer.norm;
-  const hits = [word, canon(word), NUMS[+word]].filter(Boolean).map((v) => map.get(v)).filter(Boolean);
+  const hits = word ? [word, canon(word), NUMS[+word]].filter(Boolean).map((v) => map.get(v)).filter(Boolean) : [];
   const hit = hits.sort((a, b) => b.p - a.p)[0];
   const info = { word, p: hit?.p ?? round.model.p_unseen, pu: hit?.pu ?? 0, rank: hit?.rank ?? null, seen: !!hit };
   info.lift = info.pu > 0 ? info.p / info.pu : Infinity;
-  if (!word) return { ...info, tier: "miss", why: "no guess" };
-  if (canon(word) === canon(ans)) return { ...info, tier: "exact", why: "the exact word" };
-  if (sameFamily(word, ans)) return { ...info, tier: "close", why: `same word family as “${ans}”` };
-  if (hit && hit.rank <= TOP_K && info.lift >= LIFT)
-    return { ...info, tier: "plausible", why: `ChrisGPT's #${hit.rank} pick for this blank` };
-  if (hit && hit.rank <= TOP_K) return { ...info, tier: "miss", why: "fits anywhere, not this sentence" };
-  return { ...info, tier: "miss", why: hit ? `ChrisGPT ranked it #${hit.rank}` : "Chris never said it" };
+  const near = round.meaning?.near || [];
+  const k = word ? near.findIndex(([w]) => w === word || w === canon(word)) : -1;
+  if (k >= 0) Object.assign(info, { mrank: k + 1, cos: near[k][1], shared: near[k][2] });
+
+  const exact = !!word && canon(word) === canon(ans);
+  const fam = !!word && !exact && sameFamily(word, ans);
+  const rules = [
+    { key: "exact", ok: exact, pts: exact ? 100 : 0, detail: exact ? "you said it" : "not the exact word" },
+    { key: "close", ok: fam, pts: fam ? 80 : 0, detail: fam ? `a form of “${ans}”` : "not a form of it" },
+    { key: "meaning", ok: k >= 0 && !exact && !fam, pts: k >= 0 && !exact && !fam ? meaningPts(k + 1) : 0,
+      detail: !word ? "—" : exact || fam ? "covered above" : k >= 0 ? `#${k + 1} of ${MEANING_N} closest words` : `not in the ${MEANING_N} closest words` },
+  ];
+  if (isNum(ans)) {
+    const ok = !!word && isNum(word) && !exact && +canon(ans) > 0 && +canon(word) > 0;
+    const pts = ok ? numberPts(+canon(word), +canon(ans)) : 0;
+    rules.push({ key: "number", ok: pts > 0, pts, detail: ok ? `${word} vs ${ans}: off by ×${(Math.max(+canon(word), +canon(ans)) / Math.min(+canon(word), +canon(ans))).toFixed(1)}` : "not a number" });
+  }
+  const fits = !!hit && hit.rank <= TOP_K && info.lift >= LIFT && !exact;
+  rules.push({ key: "plausible", ok: fits, pts: fits ? 25 : 0,
+    detail: !hit ? "Chris never said it" : hit.rank > TOP_K ? `ChrisGPT's #${hit.rank} pick (needs top ${TOP_K})` : info.lift < LIFT ? "too generic: fits any sentence" : exact ? "covered above" : `ChrisGPT's #${hit.rank} pick, ${info.lift.toFixed(1)}× likelier here` });
+
+  const best = rules.filter((r) => r.ok).sort((a, b) => b.pts - a.pts)[0];
+  const tier = best ? best.key : "miss";
+  const why = !word ? "no guess" : best ? best.detail : k < 0 ? `not close to “${ans}”` : "no rule matched";
+  return { ...info, rules, tier, base: best ? best.pts : 0, why };
 }
 
 export function scoreGuess(raw, round) {
   const mult = MULT[round.tier] ?? 1;
   const you = judge(normalize(raw), round);
   const bot = judge(round.model.top[0].w, round);
-  you.points = TIERS[you.tier].pts * mult;
-  bot.points = TIERS[bot.tier].pts * mult;
+  you.points = you.base * mult;
+  bot.points = bot.base * mult;
   const winner = you.points > bot.points ? "you" : bot.points > you.points ? "bot" : "tie";
   return { guess: you.word, tier: you.tier, points: you.points, mult, you, bot, winner };
 }

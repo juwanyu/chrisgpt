@@ -1,7 +1,7 @@
 import { startBootFx } from "./bootfx.js";
 import { makeScene } from "./scene.js";
 import { sfx, sound } from "./sfx.js";
-import { scoreGuess, normalize, MULT, TIERS } from "./scoring.js";
+import { scoreGuess, normalize, MULT, TIERS, meaningPts, MEANING_MAX, MEANING_N } from "./scoring.js";
 import { getBoard, submitScore, logGuess, logQuiz, quizStats } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ const PLACES = [
   ["night", "HOOVER TOWER · MIDNIGHT"],
 ];
 const CONTEXT_S = { EASY: 8, MEDIUM: 6, HARD: 3, IMPOSSIBLE: 2 };
-const GUESS_S = 7; // seconds to type your guess once the clip stops
+const GUESS_S = 10; // seconds to type your guess once the clip stops
 const tierLetter = { EASY: "E", MEDIUM: "M", HARD: "H", IMPOSSIBLE: "!" };
 
 const uuid = () => crypto.randomUUID?.() ||
@@ -209,7 +209,7 @@ async function introThenPlay(fromRound) {
   phase = "intro";
   statusEl.innerHTML = "Next up…";
   renderHud();
-  const [place, placeName] = PLACES[idx % PLACES.length];
+  const [place, placeName] = PLACES[(idx + (Math.max(gameNo, 1) - 1) * 4) % PLACES.length]; // rotate scenery across games
   const b = $("banner");
   await wipe(() => {
     if (fromRound !== undefined) setRound(idx);
@@ -412,6 +412,56 @@ function workRows(r) {
   return out.map((li, i) => li.replace("<li", `<li style="animation-delay:${0.3 + i * 0.12}s"`)).join("");
 }
 
+const RULE_INFO = {
+  exact: ["EXACT", "100", "the word Chris said"],
+  close: ["SAME WORD", "80", "another form of it (curve → curves)"],
+  meaning: ["CLOSE IN MEANING", `up to ${MEANING_MAX}`, "Chris uses it in the same contexts"],
+  number: ["CLOSE NUMBER", "up to 60", "a number near his"],
+  plausible: ["FITS THE SENTENCE", "25", "ChrisGPT's top 10, and not a filler word"],
+};
+
+// every scoring rule, checked against your guess; the best one that applies is highlighted
+function renderRules(res, r) {
+  const j = res.you;
+  $("rules").innerHTML = j.rules.map((x) => {
+    const [name, max, what] = RULE_INFO[x.key];
+    const best = x.ok && x.key === j.tier;
+    return `<li class="${x.ok ? "ok" : "no"} ${best ? "best" : ""}">
+      <span class="mk">${x.ok ? "✓" : "✗"}</span>
+      <span class="nm"><b>${name}</b><small>${what}</small></span>
+      <span class="dt">${esc(x.detail)}</span>
+      <span class="pt">${x.ok ? x.pts : "0"}<small>/${max.replace("up to ", "")}</small></span></li>`;
+  }).join("");
+  const b = res.bot;
+  $("formula").innerHTML = `<span>You: <em>${j.base}</em> × ${r.tier} <em>×${res.mult}</em> = <em class="big">+${fmtInt(res.points)}</em></span>
+    <span class="bot">ChrisGPT: ${b.base} × ${res.mult} = <b>+${fmtInt(b.points)}</b></span>`;
+}
+
+// meaning map: the words Chris uses most like his word, with what each would have scored
+function renderMeaning(res, r) {
+  const ans = r.answer.norm, near = r.meaning?.near || [];
+  const j = res.you, g = j.word;
+  $("mean-title").innerHTML = `WORDS CHRIS USES LIKE “${esc(ans)}” · WHAT EACH WOULD SCORE`;
+  if (!near.length) { $("mean-bars").innerHTML = ""; $("mean-note").textContent = `“${ans}” is a filler word, so only the exact word counts.`; return; }
+  const rows = near.slice(0, 6).map(([w, c], i) => ({ w, c, rank: i + 1 }));
+  if (j.mrank > 6) rows.push({ w: near[j.mrank - 1][0], c: j.cos, rank: j.mrank });
+  const max = near[0][1];
+  $("mean-bars").innerHTML = rows.map((t) => `
+    <li class="${t.w === g || t.w === res.bot.word ? "you" : ""} ${t.rank > 6 ? "gap" : ""}">
+      <span class="rk">${t.rank}</span><span class="w">${esc(t.w)}${t.w === g ? " ← you" : t.w === res.bot.word ? " ← 🤖" : ""}</span>
+      <span class="bar"><i data-w="${Math.max(2, (t.c / max) * 100)}"></i></span>
+      <span class="pc">${meaningPts(t.rank)} pts</span>
+    </li>`).join("");
+  requestAnimationFrame(() => $("mean-bars").querySelectorAll("i").forEach((i) => (i.style.width = i.dataset.w + "%")));
+  let note;
+  if (!g) note = "";
+  else if (j.tier === "exact" || j.tier === "close") note = `You got the word itself, so meaning doesn't matter here.`;
+  else if (j.mrank) note = `<b>Why “${esc(g)}” is close:</b> in Chris's lectures, both words show up near <b>${(j.shared || []).map(esc).join(", ") || "the same words"}</b>.
+    It's the <b>#${j.mrank}</b> closest of ${fmtInt(near.length)} words → ${MEANING_MAX} × (1 − ln ${j.mrank} / ln ${MEANING_N + 1}) = <b>${meaningPts(j.mrank)}</b>.`;
+  else note = `<b>“${esc(g)}”</b> isn't among the ${MEANING_N} words Chris uses most like “${esc(ans)}”${j.seen ? "" : " (he never said it)"}, so it gets no meaning points.`;
+  $("mean-note").innerHTML = note + ` <span class="dim">Bar = how often the two words share the same neighbours (cosine of PMI counts, L2).</span>`;
+}
+
 function showResult(res, r) {
   const v = $("verdict");
   v.textContent = res.winner === "you" ? "YOU WIN THE ROUND!" : res.winner === "bot" ? "CHRISGPT WINS" : "TIE ROUND";
@@ -419,8 +469,9 @@ function showResult(res, r) {
   $("said-word").textContent = `“${r.answer.display}”`;
   fillSide("you", res.you, res);
   fillSide("bot", res.bot, res);
-  $("formula").innerHTML = `Your points: <em>${TIERS[res.tier].label} ${TIERS[res.tier].pts}</em> × ${r.tier} <em>×${res.mult}</em> = <em>+${res.points}</em>`;
-  $("lock-note").textContent = `🔒 ChrisGPT never saw this clip. It guessed from ${fmtInt(r.model.train_words)} words of Chris's other lectures, just counting what he says after each phrase.`;
+  renderRules(res, r);
+  renderMeaning(res, r);
+  $("lock-note").innerHTML = `🔒 <b>ChrisGPT didn't know the answer either.</b> It locked in its guess before the reveal, using only the words in this clip and ${fmtInt(r.model.train_words)} words of Chris's <i>other</i> lectures. Its guess is scored by the exact same rules as yours.`;
 
   const top = r.model.top, max = top[0].p;
   const shown = top.slice();
@@ -512,7 +563,7 @@ function renderDuel() {
   $("duel-rows").innerHTML = rounds.map((r, i) => {
     const x = results[i], full = 100 * MULT[r.tier];
     const side = (who, j) => `<div class="dside ${who} ${x.winner === who ? "won" : ""}">
-        <span class="g ${tcls(j)}">${esc(j.word || "—")}<small>${TIERS[j.tier].label}${j.points ? " · " + TIERS[j.tier].pts + "×" + MULT[r.tier] : ""}</small></span>
+        <span class="g ${tcls(j)}">${esc(j.word || "—")}<small>${TIERS[j.tier].label}${j.points ? " · " + j.base + "×" + MULT[r.tier] : ""}</small></span>
         <span class="track"><i style="--w:${(100 * j.points) / full}%"></i></span><b class="pts">${j.points ? "+" + fmtInt(j.points) : "0"}</b></div>`;
     return `<li style="animation-delay:${i * 0.08}s">${side("you", x.you)}
       <div class="mid"><span class="chip ${r.tier}">${tierLetter[r.tier]}</span><b>${esc(r.answer.display)}</b><small>${r.tier} · up to ${full}</small></div>
@@ -660,7 +711,7 @@ $("board-open").addEventListener("click", async () => {
   try {
     const data = await getBoard(today(), PLAYER);
     $("board-list").innerHTML = (data.entries || []).slice(0, 15).map((e, i) => `<li class="${e.you ? "you" : ""}"><span class="r">${i + 1}</span>
-      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/7 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("") || "<li>No scores yet today. Be the first!</li>";
+      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/4 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("") || "<li>No scores yet today. Be the first!</li>";
     $("board-note").textContent = `${data.total} player${data.total === 1 ? "" : "s"} today · your best game of the day counts`;
   } catch { $("board-list").innerHTML = "<li>Leaderboard is offline right now.</li>"; }
 });

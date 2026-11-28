@@ -1,1 +1,1 @@
-{"date": "g019", "game": "g019", "rounds": ["g019-1", "g019-2", "g019-3", "g019-4", "g019-5", "g019-6", "g019-7"], "stats": {"cv_bits_per_word": 6.017319041724686, "cv_words": 298471, "beta": 4.0, "train_words": 277418, "lectures": 23}}
+{"date": "g019", "game": "g019", "rounds": ["g019-1", "g019-3", "g019-5", "g019-7"], "stats": {"cv_bits_per_word": 6.017319041724686, "cv_words": 298471, "beta": 4.0, "train_words": 277418, "lectures": 23}, "rounds_all": ["g019-1", "g019-2", "g019-3", "g019-4", "g019-5", "g019-6", "g019-7"]}
