@@ -1,7 +1,7 @@
 import { startBootFx } from "./bootfx.js";
 import { makeScene } from "./scene.js";
 import { sfx, sound } from "./sfx.js";
-import { scoreGuess, normalize, TIERS, meaningPts, MEANING_MAX, MEANING_N, wordValue, pointsFor, VALUE_MAX } from "./scoring.js";
+import { scoreGuess, normalize, TIERS, meaningPts, MEANING_MAX, MEANING_N, wordValue, VALUE_MAX, VALUE_MIN, VALUE_PER_BIT } from "./scoring.js";
 import { getBoard, submitScore, logGuess, logQuiz, quizStats } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
@@ -94,30 +94,42 @@ boot.init();
 // ---------- loading ----------
 const STUDY = (new URLSearchParams(location.search).get("study") || "").match(/^L\d\d$/)?.[0] || null;
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, used for anonymous logs in study mode
+const BOARD = "2000-01-01"; // one all-time leaderboard, no daily reset (the scores table keys boards by a date)
 
-// unlimited play: a library of games; each player gets them in their own shuffled order, unplayed first
-let GAMES = [], gameNo = 0;
-const played = () => JSON.parse(localStorage.getItem("chrisgpt.played") || "[]");
-function playerOrder(list) {
-  let h = 0; for (const ch of PLAYER) h = (h * 31 + ch.charCodeAt(0)) >>> 0; // seed from the player id
-  const a = list.slice();
-  for (let i = a.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-function nextGame() {
-  const order = playerOrder(GAMES), seen = new Set(played());
-  return order.find((g) => !seen.has(g)) || order[Math.floor(Math.random() * order.length)];
+// no daily game and no fixed order: every load draws a fresh random game from the round pool,
+// one round per tier (EASY -> IMPOSSIBLE), each from a different lecture, steering away from
+// rounds this player has seen recently
+let gameNo = 0;
+const TIERS_IN_ORDER = ["EASY", "MEDIUM", "HARD", "IMPOSSIBLE"];
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const played = () => store.get("chrisgpt.games", 0);
+const randInt = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+function randomGame(pool) {
+  const seen = new Set(store.get("chrisgpt.seen", [])), lecs = new Set(), answers = new Set(), ids = [];
+  for (const tier of TIERS_IN_ORDER) {
+    const fits = (r) => r.tier === tier && !lecs.has(r.lec) && !answers.has(r.ans);
+    let cands = pool.rounds.filter((r) => fits(r) && !seen.has(r.id));
+    if (!cands.length) cands = pool.rounds.filter(fits);
+    if (!cands.length) cands = pool.rounds.filter((r) => r.tier === tier);
+    const r = cands[randInt(cands.length)];
+    ids.push(r.id); lecs.add(r.lec); answers.add(r.ans);
+  }
+  // remember the last ~25 games' rounds so refreshes keep showing new clips
+  store.set("chrisgpt.seen", [...store.get("chrisgpt.seen", []), ...ids].slice(-100));
+  return ids;
 }
 
 async function load() {
-  const want = new URLSearchParams(location.search).get("game");
-  if (!STUDY) {
-    GAMES = (await fetch("games/index.json").then((r) => r.json())).games;
+  if (STUDY) {
+    day = await fetch(`study/${STUDY}.json`).then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+  } else {
+    const pool = await fetch("games/pool.json").then((r) => r.json());
+    day = { stats: pool.stats, rounds: randomGame(pool) };
+    gameNo = played() + 1;
   }
-  const gid = want && GAMES.includes(want) ? want : nextGame();
-  day = STUDY ? await fetch(`study/${STUDY}.json`).then((r) => { if (!r.ok) throw new Error(); return r.json(); })
-              : await fetch(`games/${gid}.json`).then((r) => r.json());
-  gameNo = GAMES.indexOf(gid) + 1;
   boot.total = 2 + day.rounds.length;
   let ids = day.rounds;
   if (STUDY) {
@@ -159,8 +171,8 @@ async function load() {
     $("nav-play").classList.remove("on"); $("study-open").classList.add("on");
   } else {
     const n = played().length;
-    $("day-label").textContent = `GAME #${gameNo} OF ${GAMES.length}`;
-    $("start-kicker").textContent = n ? `CS109 · GAME #${gameNo} · ${n} PLAYED` : `CS109 · GAME #${gameNo}`;
+    $("day-label").textContent = `GAME #${gameNo}`;
+    $("start-kicker").textContent = n ? `CS109 · RANDOM CLIPS · ${n} PLAYED` : `CS109 · RANDOM CLIPS`;
   }
   setRound(0);
   boot.finish();
@@ -390,26 +402,6 @@ function countUp(el, from, to, dur = 700) {
   requestAnimationFrame(step);
 }
 
-function fillGuess(res) {
-  const j = res.you, t = TIERS[j.tier];
-  $("you-word").textContent = j.word ? `“${j.word}”` : (res.timedOut ? "time ran out" : "—");
-  const tier = $("you-tier");
-  tier.textContent = t.label; tier.className = "tier " + t.cls;
-  $("you-why").textContent = j.tier === "exact" ? "" : j.why;
-  $("you-pts").textContent = `${j.base}% close`;
-}
-
-function fillValue(res, r) {
-  const p = r.model.p_answer;
-  $("val-pts").textContent = `${res.value} pts`;
-  $("val-why").innerHTML = `ChrisGPT gave “${esc(r.answer.norm)}” <b>${fmtP(p)}</b> → ${fmtBits(res.bits)} bits of surprise`;
-  const b = res.bot;
-  $("val-bot").innerHTML = res.outguessed
-    ? `<b class="beat">🏆 You out-guessed ChrisGPT</b> (it said “${esc(b.word)}”)`
-    : `ChrisGPT guessed “${esc(b.word)}”${b.tier === "exact" ? " ✓" : ""}`;
-  $("side-val").classList.toggle("win", res.outguessed);
-}
-
 function workRows(r) {
   const ex = r.model.explain_answer;
   const ans = esc(r.answer.norm);
@@ -424,52 +416,135 @@ function workRows(r) {
   return out.map((li, i) => li.replace("<li", `<li style="animation-delay:${0.3 + i * 0.12}s"`)).join("");
 }
 
-const RULE_INFO = {
-  exact: ["EXACT", "100", "the word Chris said"],
-  close: ["SAME WORD", "80", "another form of it (curve → curves)"],
-  meaning: ["CLOSE IN MEANING", `up to ${MEANING_MAX}`, "Chris uses it in the same contexts"],
-  number: ["CLOSE NUMBER", "up to 60", "a number near his"],
-  plausible: ["FITS THE SENTENCE", "25", "ChrisGPT's top 10, and not a filler word"],
+// ---------- result card: closeness target, word-value curve, prediction ----------
+const SVGNS = 'xmlns="http://www.w3.org/2000/svg"';
+const RING = {   // closeness rules as rings of a target: Chris's word is the bullseye
+  exact: { name: "EXACT", pts: "100", c: "#4fe07a", what: "the word Chris said" },
+  close: { name: "SAME WORD", pts: "80", c: "#9be86f", what: "another form (curve → curves)" },
+  meaning: { name: "CLOSE IN MEANING", pts: `${MEANING_MAX}→0`, c: "#ffb547", what: "Chris uses it in the same contexts" },
+  number: { name: "CLOSE NUMBER", pts: "60→0", c: "#ffb547", what: "a number near his" },
+  plausible: { name: "FITS THE SENTENCE", pts: "25", c: "#7fb2ff", what: "ChrisGPT's top 10, not a filler word" },
+  miss: { name: "MISS", pts: "0", c: "#ff5d5d", what: "outside every ring" },
 };
 
-// every scoring rule, checked against your guess; the best one that applies is highlighted
-function renderRules(res, r) {
-  const j = res.you;
-  $("rules").innerHTML = j.rules.map((x) => {
-    const [name, max, what] = RULE_INFO[x.key];
-    const best = x.ok && x.key === j.tier;
-    return `<li class="${x.ok ? "ok" : "no"} ${best ? "best" : ""}">
-      <span class="mk">${x.ok ? "✓" : "✗"}</span>
-      <span class="nm"><b>${name}</b><small>${what}</small></span>
-      <span class="dt">${esc(x.detail)}</span>
-      <span class="pt">${x.ok ? x.pts : "0"}<small>/${max.replace("up to ", "")}</small></span></li>`;
-  }).join("");
-  $("formula").innerHTML = `<span><em>${j.base}%</em> close × <em>${res.value}</em> pts word value</span><span>= <em class="big">+${fmtInt(res.points)}</em></span>`;
+function renderEquation(res, r) {
+  const j = res.you, t = TIERS[j.tier];
+  $("eq-close-v").textContent = `${j.base}%`;
+  $("eq-close-s").innerHTML = `${j.word ? `“${esc(j.word)}”` : res.timedOut ? "time ran out" : "no guess"} · <span class="${t.cls}">${t.label}</span>`;
+  $("eq-val-v").textContent = res.value;
+  $("eq-val-s").innerHTML = `ChrisGPT gave it ${fmtP(r.model.p_answer)}`;
+  $("eq-pts-v").textContent = `+${fmtInt(res.points)}`;
+  $("eq-pts-s").innerHTML = res.outguessed ? `🏆 out-guessed ChrisGPT` : `of ${res.value} possible`;
+  $("eq-pts").classList.toggle("beat", res.outguessed);
 }
 
-// meaning map: the words Chris uses most like his word, with what each would have scored
-function renderMeaning(res, r) {
-  const ans = r.answer.norm, near = r.meaning?.near || [];
-  const j = res.you, g = j.word;
-  $("mean-title").innerHTML = `WORDS CHRIS USES LIKE “${esc(ans)}” · WHAT EACH WOULD EARN`;
-  if (!near.length) { $("mean-bars").innerHTML = ""; $("mean-note").textContent = `“${ans}” is a filler word, so only the exact word counts.`; return; }
-  const rows = near.slice(0, 6).map(([w, c], i) => ({ w, c, rank: i + 1 }));
-  if (j.mrank > 6) rows.push({ w: near[j.mrank - 1][0], c: j.cos, rank: j.mrank });
-  const max = near[0][1];
-  $("mean-bars").innerHTML = rows.map((t) => `
-    <li class="${t.w === g || t.w === res.bot.word ? "you" : ""} ${t.rank > 6 ? "gap" : ""}">
-      <span class="rk">${t.rank}</span><span class="w">${esc(t.w)}${t.w === g ? " ← you" : t.w === res.bot.word ? " ← 🤖" : ""}</span>
-      <span class="bar"><i data-w="${Math.max(2, (t.c / max) * 100)}"></i></span>
-      <span class="pc">${pointsFor(meaningPts(t.rank), r)} pts</span>
-    </li>`).join("");
-  requestAnimationFrame(() => $("mean-bars").querySelectorAll("i").forEach((i) => (i.style.width = i.dataset.w + "%")));
+// the bullseye: distance from the centre = how many closeness points a word gets (centre 100, edge 0)
+function renderTarget(res, r) {
+  const W = 400, H = 316, cx = 200, cy = 150, R0 = 32, R = 128;
+  const rad = (pts) => R0 + (R - R0) * (1 - pts / 100);
+  const j = res.you, b = res.bot, ans = r.answer.norm, near = r.meaning?.near || [];
+  const P = (rr, deg) => [cx + rr * Math.cos((deg * Math.PI) / 180), cy + rr * Math.sin((deg * Math.PI) / 180)];
+  const ring = (pts, cls, label, dash) => `<circle cx="${cx}" cy="${cy}" r="${rad(pts)}" class="rg ${cls}" ${dash ? 'stroke-dasharray="3 4"' : ""}/>`
+    + (label ? `<text x="${cx}" y="${cy - rad(pts) - 3}" text-anchor="middle" class="rl ${cls}">${label}</text>` : "");
+  let g = `<circle cx="${cx}" cy="${cy}" r="${R}" class="zone-miss"/>`
+    + `<circle cx="${cx}" cy="${cy}" r="${rad(0)}" class="zone-mean"/>`
+    + ring(25, "fits", "25 FITS", true) + ring(MEANING_MAX, "mean", "") + ring(80, "same", "")
+    + `<circle cx="${cx}" cy="${cy}" r="${R0}" class="bull"/>`
+    + `<text x="${cx}" y="${cy + 4}" text-anchor="middle" class="ans" style="font-size:${Math.min(14, 96 / Math.max(ans.length, 1)).toFixed(1)}px">${esc(ans.length > 12 ? ans.slice(0, 11) + "…" : ans)}</text>`;
+  // nearby words in Chris's lectures, placed by what they would have scored
+  const used = new Set([j.word, b.word]);
+  const angles = [205, 255, 355, 35, 80, 180];
+  near.slice(0, 7).filter(([w]) => !used.has(w)).slice(0, 6).forEach(([w], i) => {
+    const pts = meaningPts(near.findIndex((x) => x[0] === w) + 1);
+    const [x, y] = P(rad(pts), angles[i]);
+    const right = x >= cx;
+    g += `<g class="nw"><circle cx="${x}" cy="${y}" r="3.5"/><text x="${x + (right ? 6 : -6)}" y="${y + 4}" text-anchor="${right ? "start" : "end"}">${esc(w)}</text><title>${esc(w)}: #${near.findIndex((q) => q[0] === w) + 1} closest in meaning → ${pts}% close</title></g>`;
+  });
+  // you and ChrisGPT
+  const mark = (who, jj, deg, color, label) => {
+    if (!jj.word) return "";
+    if (jj.tier === "exact") return `<circle cx="${cx}" cy="${cy}" r="${R0 + (who === "you" ? 5 : 10)}" class="hit" stroke="${color}"/>`;
+    const rr = jj.base > 0 ? rad(jj.base) : R + 10;
+    const [x, y] = P(rr, deg), right = x >= cx;
+    return `<g class="mk ${who}"><circle cx="${x}" cy="${y}" r="7" fill="${color}"/>`
+      + `<text x="${x + (right ? 11 : -11)}" y="${y + 4}" text-anchor="${right ? "start" : "end"}" fill="${color}">${label}</text>`
+      + `<title>${esc(jj.word)}: ${TIERS[jj.tier].label}, ${jj.base}% close</title></g>`;
+  };
+  const same = j.word && j.word === b.word;
+  if (!same) g += mark("bot", b, 135, "#8fa6ff", `🤖 ${esc(b.word)}`);
+  g += mark("you", j, -55, "#ffd34e", `${same ? "you + 🤖" : "you"}: ${esc(j.word || "")}`);
+  const hits = [j.tier === "exact" && "you", b.tier === "exact" && "🤖"].filter(Boolean);
+  if (hits.length) g += `<text x="${cx}" y="${cy + R + 22}" text-anchor="middle" class="hitlbl">${hits.join(" + ")} hit the bullseye</text>`;
+  $("target").innerHTML = `<svg ${SVGNS} viewBox="0 0 ${W} ${H}" role="img" aria-label="Closeness target: your guess ${esc(j.word || "none")} is ${j.base}% close to ${esc(ans)}">${g}</svg>`;
+
+  // the legend doubles as the rule list: which ring your guess landed in
+  const keys = j.rules.map((x) => x.key);
+  $("rules").innerHTML = [...keys, "miss"].map((k) => {
+    const ru = j.rules.find((x) => x.key === k), on = j.tier === k;
+    const pts = k === "miss" ? 0 : ru.ok ? ru.pts : 0;
+    return `<li class="${on ? "best" : ""} ${ru?.ok || (k === "miss" && on) ? "ok" : ""}" title="${esc(ru?.detail || RING[k].what)}">
+      <i style="--c:${RING[k].c}"></i><span class="nm"><b>${RING[k].name}</b></span>
+      <span class="pt">${on ? `${pts}%` : RING[k].pts}</span></li>`;
+  }).join("");
+
   let note;
-  if (!g) note = "";
-  else if (j.tier === "exact" || j.tier === "close") note = `You got the word itself, so meaning doesn't matter here.`;
-  else if (j.mrank) note = `<b>Why “${esc(g)}” is close:</b> in Chris's lectures, both words show up near <b>${(j.shared || []).map(esc).join(", ") || "the same words"}</b>.
-    It's the <b>#${j.mrank}</b> closest of ${fmtInt(near.length)} words → ${MEANING_MAX} × (1 − ln ${j.mrank} / ln ${MEANING_N + 1}) = <b>${meaningPts(j.mrank)}%</b> close.`;
-  else note = `<b>“${esc(g)}”</b> isn't among the ${MEANING_N} words Chris uses most like “${esc(ans)}”${j.seen ? "" : " (he never said it)"}, so it gets no meaning points.`;
-  $("mean-note").innerHTML = note + ` <span class="dim">Bar = how often the two words share the same neighbours (cosine of PMI counts, L2).</span>`;
+  const g0 = j.word;
+  if (!g0) note = res.timedOut ? "Time ran out, so no guess landed on the target." : "No guess this round.";
+  else if (j.tier === "exact") note = `<b>Bullseye.</b> You typed exactly what Chris said, so you get the word's full value.`;
+  else if (j.tier === "close") note = `<b>“${esc(g0)}”</b> is another form of “${esc(ans)}”, so it lands one ring out: <b>80%</b> of the value.`;
+  else if (j.tier === "meaning") note = `<b>Why “${esc(g0)}” is close:</b> in Chris's lectures both words show up near <b>${(j.shared || []).map(esc).join(", ") || "the same words"}</b>. It's the <b>#${j.mrank}</b> closest of ${MEANING_N} words → ${MEANING_MAX} × (1 − ln ${j.mrank} / ln ${MEANING_N + 1}) = <b>${meaningPts(j.mrank)}%</b>.`;
+  else if (j.tier === "plausible") note = `<b>“${esc(g0)}”</b> isn't close in meaning, but it fits the sentence: it was ChrisGPT's <b>#${j.rank}</b> pick and ${j.lift.toFixed(1)}× likelier here than usual → <b>25%</b>.`;
+  else if (j.tier === "number") note = `<b>${esc(g0)}</b> vs <b>${esc(ans)}</b>: numbers earn points by how close they are on a log scale → <b>${j.base}%</b>.`;
+  else note = `<b>“${esc(g0)}”</b> landed outside every ring: ${esc(j.why)}${near.length ? `. The dots are words Chris uses like “${esc(ans)}”, placed by what they'd have earned.` : "."}`;
+  if (!near.length && g0) note += ` “${esc(ans)}” is a filler word, so there's no meaning ring to land in.`;
+  $("mean-note").innerHTML = note;
+}
+
+// value = 10 + 10 × bits: every halving of ChrisGPT's odds adds 10 points
+function renderCurve(res, r) {
+  const W = 520, H = 200, L = 40, Rr = 14, T = 22, B = 34, BMAX = 11;
+  const X = (bits) => L + (Math.min(bits, BMAX) / BMAX) * (W - L - Rr), Y = (v) => T + (1 - v / VALUE_MAX) * (H - T - B);
+  const bands = [["EASY", 0, 2.1], ["MEDIUM", 2.1, 4.2], ["HARD", 4.2, 7.2], ["IMPOSSIBLE", 7.2, BMAX]];
+  let g = bands.map(([t, a, b]) => `<rect x="${X(a)}" y="${T}" width="${X(b) - X(a)}" height="${H - T - B}" class="band t-${t}"/>`
+    + `<text x="${(X(a) + X(b)) / 2}" y="${T - 7}" text-anchor="middle" class="bl t-${t} ${t === r.tier ? "on" : ""}">${t}</text>`).join("");
+  for (const v of [0, 40, 80, 120]) g += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v}</text>`;
+  for (const [p, lab] of [[1, "100%"], [0.5, "50%"], [0.1, "10%"], [0.01, "1%"], [0.001, "0.1%"]]) {
+    const x = X(-Math.log2(p));
+    g += `<line x1="${x}" x2="${x}" y1="${H - B}" y2="${H - B + 4}" class="tk"/><text x="${x}" y="${H - B + 16}" text-anchor="middle" class="ax">${lab}</text>`;
+  }
+  g += `<text x="${(L + W - Rr) / 2}" y="${H - 3}" text-anchor="middle" class="ax t">ChrisGPT's odds for Chris's word, before the reveal →  less expected</text>`;
+  const pts = []; for (let b = 0; b <= BMAX; b += 0.25) pts.push(`${X(b).toFixed(1)},${Y(Math.min(VALUE_MAX, VALUE_MIN + VALUE_PER_BIT * b)).toFixed(1)}`);
+  g += `<polyline points="${pts.join(" ")}" class="cv"/>`;
+  const bx = X(res.bits), by = Y(res.value);
+  g += `<line x1="${bx}" x2="${bx}" y1="${by}" y2="${H - B}" class="guide"/><line x1="${L}" x2="${bx}" y1="${by}" y2="${by}" class="guide"/>`;
+  if (res.points > 0 && res.points < res.value) g += `<line x1="${bx}" x2="${bx}" y1="${Y(res.points)}" y2="${H - B}" class="earned"/>`
+    + `<text x="${bx + 8}" y="${Y(res.points / 2) + 4}" class="el">you got ${res.points}</text>`;
+  g += `<circle cx="${bx}" cy="${by}" r="7" class="dot"/>`;
+  const lbl = `“${esc(r.answer.norm)}” ${fmtP(r.model.p_answer)} → ${res.value} pts`, right = bx < W * 0.6;
+  g += `<text x="${bx + (right ? 12 : -12)}" y="${by - 8}" text-anchor="${right ? "start" : "end"}" class="dl">${lbl}</text>`;
+  $("curve").innerHTML = `<svg ${SVGNS} viewBox="0 0 ${W} ${H}" role="img" aria-label="Word value curve: ${lbl}">${g}<title>value = 10 + 10 × bits of surprise (max ${VALUE_MAX})</title></svg>`;
+  const bits = res.bits;
+  $("curve-title").textContent = `WHY “${r.answer.norm.toUpperCase()}” IS WORTH ${res.value} PTS`;
+  $("curve-note").innerHTML = `Every time ChrisGPT's odds <b>halve</b>, the word gets <b>+10 pts</b>. It gave “${esc(r.answer.norm)}” ${fmtP(r.model.p_answer)}, `
+    + `${fmtBits(bits)} halvings from certain (<b>${fmtBits(bits)} bits</b> of surprise) → 10 + 10 × ${fmtBits(bits)} = <b>${res.value}</b>.`
+    + (bits < 1.5 ? " ChrisGPT saw it coming, so it's cheap." : bits > 7 ? " Almost nobody, human or AI, sees this one coming." : "");
+}
+
+function renderPrediction(res, r) {
+  const top = r.model.top.slice(0, 5), max = Math.max(top[0].p, r.model.p_answer);
+  const shown = top.map((t, i) => ({ ...t, rank: i + 1 }));
+  if (!shown.some((t) => t.w === r.answer.norm)) shown.push({ w: r.answer.norm, p: r.model.p_answer, rank: r.model.rank_answer });
+  if (res.you.seen && res.you.word && !shown.some((t) => t.w === res.you.word)) shown.push({ w: res.you.word, p: res.you.p, rank: res.you.rank });
+  shown.sort((a, b) => a.rank - b.rank);
+  $("bars").innerHTML = shown.map((t, i) => {
+    const tag = [t.w === r.answer.norm && "Chris", t.w === res.guess && "you", t.rank === 1 && "🤖 pick"].filter(Boolean).join(" · ");
+    const gap = i > 0 && t.rank > shown[i - 1].rank + 1;
+    return `<li class="${t.w === r.answer.norm ? "ans" : ""} ${t.w === res.guess ? "you" : ""} ${gap ? "gap" : ""}">
+      <span class="rk">${t.rank ?? "–"}</span><span class="w">${esc(t.w)}${tag ? ` <small>← ${tag}</small>` : ""}</span>
+      <span class="bar"><i data-w="${Math.max(1.5, (t.p / max) * 100)}"></i></span>
+      <span class="pc">${fmtP(t.p)}</span></li>`;
+  }).join("");
+  requestAnimationFrame(() => $("bars").querySelectorAll("i").forEach((i) => (i.style.width = i.dataset.w + "%")));
 }
 
 function showResult(res, r) {
@@ -477,22 +552,10 @@ function showResult(res, r) {
   v.textContent = res.points > 0 ? `+${fmtInt(res.points)} POINTS` : "NO POINTS";
   v.className = "verdict " + TIERS[res.tier].cls;
   $("said-word").textContent = `“${r.answer.display}”`;
-  fillGuess(res);
-  fillValue(res, r);
-  renderRules(res, r);
-  renderMeaning(res, r);
-  $("lock-note").innerHTML = `🔒 <b>ChrisGPT didn't know the answer either.</b> It locked in its prediction before the reveal, using only the words in this clip and ${fmtInt(r.model.train_words)} words of Chris's <i>other</i> lectures. The less likely it thought Chris's word was, the more the word is worth.`;
-
-  const top = r.model.top, max = top[0].p;
-  const shown = top.slice();
-  if (res.you.seen && res.you.rank > 5) shown.push({ w: res.you.word, p: res.you.p, rank: res.you.rank });
-  $("bars").innerHTML = shown.map((t, i) => `
-    <li class="${t.w === r.answer.norm ? "ans" : ""} ${t.w === res.guess ? "you" : ""}">
-      <span class="rk">${t.rank ?? i + 1}</span><span class="w">${esc(t.w)}</span>
-      <span class="bar"><i data-w="${Math.max(1.5, (t.p / max) * 100)}"></i></span>
-      <span class="pc">${fmtP(t.p)}</span>
-    </li>`).join("");
-  requestAnimationFrame(() => $("bars").querySelectorAll("i").forEach((i) => (i.style.width = i.dataset.w + "%")));
+  renderEquation(res, r);
+  renderTarget(res, r);
+  renderCurve(res, r);
+  renderPrediction(res, r);
   $("work").innerHTML = workRows(r);
   $("next-btn").textContent = idx + 1 < rounds.length ? "NEXT ROUND ▶" : "SEE RESULTS ▶";
   $("result-card").classList.remove("hidden");
@@ -593,7 +656,7 @@ function renderRobot() {
 
 function showEnd() {
   phase = "end";
-  if (!STUDY && day.game) localStorage.setItem("chrisgpt.played", JSON.stringify([...new Set([...played(), day.game])]));
+  if (!STUDY) store.set("chrisgpt.games", played() + 1);
   $("result-card").classList.add("hidden");
   const exact = results.filter((x) => x.tier === "exact").length;
   const best = results.reduce((b, x, i) => (x.points > results[b].points ? i : b), 0);
@@ -639,19 +702,19 @@ function renderBoard(data, note) {
   $("lb").innerHTML = rows.slice(0, 12).map((e, i) => `
     <li class="${e.you ? "you" : ""}"><span class="r">${i + 1}</span>
       <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/${rounds.length} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("");
-  $("lb-count").textContent = data ? `${data.total} player${data.total === 1 ? "" : "s"} today` : "";
+  $("lb-count").textContent = data ? `${data.total} player${data.total === 1 ? "" : "s"}` : "";
   const mine = data?.entries?.some((e) => e.you);
   $("lb-form").classList.toggle("hidden", !!mine || !!localStorage.getItem("chrisgpt.name"));
-  $("lb-note").textContent = note || (mine ? "You're on the board. Play another game to beat your best!" : "Play as many games as you like. Your best score today counts.");
+  $("lb-note").textContent = note || (mine ? "You're on the board. Play another game to beat your best!" : "Play as many games as you like. Your best score counts.");
 }
 
 async function loadBoard() {
   const saved = localStorage.getItem("chrisgpt.name");
   if (saved && !STUDY) { // returning player: post this game automatically (only your best game of the day counts)
-    try { renderBoard(await submitScore(today(), PLAYER, saved, total, results.filter((x) => x.tier === "exact").length, outguessed()), `Posted as ${saved}. Only your best game today counts.`); return; }
+    try { renderBoard(await submitScore(BOARD, PLAYER, saved, total, results.filter((x) => x.tier === "exact").length, outguessed()), `Posted as ${saved}. Only your best game counts.`); return; }
     catch {}
   }
-  try { renderBoard(await getBoard(today(), PLAYER)); }
+  try { renderBoard(await getBoard(BOARD, PLAYER)); }
   catch { renderBoard(null, "Leaderboard is offline right now."); }
 }
 
@@ -663,7 +726,7 @@ $("lb-form").addEventListener("submit", async (e) => {
   $("lb-submit").disabled = true;
   try {
     const exact = results.filter((x) => x.tier === "exact").length;
-    renderBoard(await submitScore(today(), PLAYER, name, total, exact, outguessed()), `Posted as ${name}. Play more games: only your best today counts.`); sfx.coin();
+    renderBoard(await submitScore(BOARD, PLAYER, name, total, exact, outguessed()), `Posted as ${name}. Play more games: only your best counts.`); sfx.coin();
   } catch { $("lb-note").textContent = "Couldn't post your score. Try again?"; }
   $("lb-submit").disabled = false;
 });
@@ -697,10 +760,10 @@ $("board-open").addEventListener("click", async () => {
   $("board-modal").classList.remove("hidden");
   $("board-list").innerHTML = "<li>Loading…</li>"; $("board-note").textContent = "";
   try {
-    const data = await getBoard(today(), PLAYER);
+    const data = await getBoard(BOARD, PLAYER);
     $("board-list").innerHTML = (data.entries || []).slice(0, 15).map((e, i) => `<li class="${e.you ? "you" : ""}"><span class="r">${i + 1}</span>
-      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/4 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("") || "<li>No scores yet today. Be the first!</li>";
-    $("board-note").textContent = `${data.total} player${data.total === 1 ? "" : "s"} today · your best game of the day counts`;
+      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/4 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("") || "<li>No scores yet. Be the first!</li>";
+    $("board-note").textContent = `${data.total} player${data.total === 1 ? "" : "s"} · your best game counts`;
   } catch { $("board-list").innerHTML = "<li>Leaderboard is offline right now.</li>"; }
 });
 const closeBoard = () => $("board-modal").classList.add("hidden");
@@ -726,7 +789,7 @@ $("next-btn").addEventListener("click", () => {
 });
 $("again-btn").addEventListener("click", () => {
   if (STUDY) { location.search = "?study="; return; }
-  location.search = `?game=${nextGame()}`; // a fresh game you haven't played yet
+  location.href = location.pathname; // reload: a fresh random game
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || document.activeElement?.tagName === "INPUT") return;

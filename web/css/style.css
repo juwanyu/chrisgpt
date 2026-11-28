@@ -723,3 +723,91 @@ button, input { font-family: inherit; }
 .side.val .why b { color: var(--soft); }
 .side.val .why .beat { color: var(--gold); }
 .verdict.b { color: #7fb2ff; }
+
+/* ---------- v5 result card: equation strip, closeness target, value curve ---------- */
+.result { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); row-gap: 14px; align-content: start; }
+.res-top { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; padding-bottom: 14px; border-bottom: 2px dashed #2b3354; }
+.res-head .said { margin: 8px 0 0; }
+.eq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; }
+.eq-op { align-self: center; font: 16px/1 var(--arcade); color: var(--muted); }
+.eq-box { background: #0f1324; box-shadow: inset 0 0 0 2px #262d4b; padding: 9px 12px; display: grid; gap: 5px; min-width: 0; }
+.eq-box .k { font: 600 11px/1 var(--pixel); letter-spacing: 2px; color: var(--muted); }
+.eq-box b { font: 20px/1 var(--arcade); color: var(--text); }
+.eq-box small { font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-box.val b { color: #9fb2ff; }
+.eq-box.pts { box-shadow: inset 0 0 0 3px var(--gold); background: #211d12; }
+.eq-box.pts b { color: var(--gold); }
+.eq-box.beat small { color: var(--gold); }
+.eq-box small .g { color: var(--green); } .eq-box small .y { color: var(--amber); } .eq-box small .b { color: #7fb2ff; } .eq-box small .r { color: var(--red); }
+
+.target-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.target svg, .curve svg { display: block; width: 100%; height: auto; font-family: var(--pixel); }
+.target .zone-miss { fill: #1a1020; stroke: #3a2030; stroke-width: 1; }
+.target .zone-mean { fill: #2a2112; }
+.target .rg { fill: none; stroke-width: 2; }
+.target .rg.same { stroke: #9be86f; fill: #1d2e17; } .target .rg.mean { stroke: #ffb547; } .target .rg.fits { stroke: #7fb2ff; }
+.target .rl { font: 600 10px var(--pixel); letter-spacing: 1px; } .target .rl.fits { fill: #7fb2ff; }
+.target .bull { fill: var(--green); }
+.target .ans { font: 700 12px var(--pixel); fill: #0d1020; }
+.target .nw circle { fill: #b98a2a; } .target .nw text { font: 600 12px var(--pixel); fill: var(--soft); }
+.target .mk text { font: 700 13px var(--pixel); paint-order: stroke; stroke: #121729; stroke-width: 4px; }
+.target .mk circle { stroke: #121729; stroke-width: 2; }
+.target .hit { fill: none; stroke-width: 4; }
+.target .hitlbl { font: 700 12px var(--pixel); fill: var(--gold); paint-order: stroke; stroke: #121729; stroke-width: 4px; }
+
+.rings { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.rings li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 7px; background: #141930; color: var(--muted); }
+.rings li i { width: 12px; height: 12px; background: var(--c); opacity: .45; }
+.rings li.ok i { opacity: 1; }
+.rings .nm b { display: block; font: 600 11px/1.15 var(--pixel); letter-spacing: 1px; color: var(--soft); }
+.rings .nm small { display: block; font-size: 11px; line-height: 1.2; }
+.rings .pt { font: 11px/1 var(--arcade); }
+.rings li.best { background: #2a2412; box-shadow: inset 0 0 0 2px var(--gold); color: var(--text); }
+.rings li.best .nm b, .rings li.best .pt { color: var(--gold); }
+.mean-note, .curve-note { font-size: 14px; line-height: 1.4; color: var(--soft); margin: 10px 0 0; }
+.mean-note b, .curve-note b { color: var(--gold); font-weight: 600; }
+
+.curve .band { opacity: .10; } .curve .band.t-EASY { fill: var(--t-easy); } .curve .band.t-MEDIUM { fill: var(--t-medium); }
+.curve .band.t-HARD { fill: var(--t-hard); } .curve .band.t-IMPOSSIBLE { fill: var(--t-impossible); }
+.curve .bl { font: 600 10px var(--pixel); letter-spacing: 1px; opacity: .55; } .curve .bl.on { opacity: 1; font-weight: 700; }
+.curve .bl.t-EASY { fill: var(--t-easy); } .curve .bl.t-MEDIUM { fill: var(--t-medium); } .curve .bl.t-HARD { fill: var(--t-hard); } .curve .bl.t-IMPOSSIBLE { fill: var(--t-impossible); }
+.curve .gl { stroke: #2d3558; stroke-dasharray: 2 3; } .curve .tk { stroke: var(--muted); }
+.curve .ax { font: 500 11px var(--pixel); fill: var(--muted); } .curve .ax.t { font-size: 11px; }
+.curve .cv { fill: none; stroke: #9fb2ff; stroke-width: 2.5; stroke-linejoin: round; }
+.curve .guide { stroke: var(--gold); stroke-dasharray: 3 3; opacity: .7; }
+.curve .earned { stroke: var(--gold); stroke-width: 6; }
+.curve .dot { fill: var(--gold); stroke: #121729; stroke-width: 2; }
+.curve .dl { font: 700 13px var(--pixel); fill: var(--text); paint-order: stroke; stroke: #121729; stroke-width: 4px; }
+.curve-note { margin: 4px 0 14px; }
+
+.bars li .w small { font-size: 12px; color: var(--muted); }
+.bars li.ans .w small, .bars li.you .w small { color: inherit; opacity: .85; }
+.bars li.gap { margin-top: 6px; position: relative; }
+.bars li.gap::before { content: "⋮"; position: absolute; left: 4px; top: -11px; color: var(--muted); font-size: 11px; }
+.bars li { grid-template-columns: 26px minmax(0, 190px) 1fr 54px; }
+
+@media (max-width: 900px) {
+  .res-top { grid-template-columns: 1fr; gap: 12px; }
+  .eq { grid-template-columns: 1fr auto 1fr auto 1fr; gap: 4px; }
+  .eq-box { padding: 7px 8px; } .eq-box b { font-size: 15px; }
+  .target-wrap { grid-template-columns: 1fr; }
+}
+.target-wrap { grid-template-columns: minmax(0, 2.2fr) minmax(130px, 1fr); }
+.target .nw text { font-size: 14px; } .target .mk text { font-size: 15px; } .target .ans { font-size: 14px; }
+.target .rl { font-size: 12px; } .target .hitlbl { font-size: 14px; }
+.rings li { padding: 6px 8px; }
+.rings .nm small { margin-top: 3px; }
+.curve .el { font: 700 11px var(--pixel); fill: var(--gold); }
+.target-wrap { grid-template-columns: 1fr; gap: 6px; }
+.target { max-width: 470px; margin: 0 auto; width: 100%; }
+.rings { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.rings li { grid-template-columns: 10px minmax(0, 1fr); grid-template-rows: auto auto; gap: 3px 6px; padding: 6px; }
+.rings li i { width: 10px; height: 10px; grid-row: 1 / 3; align-self: center; }
+.rings .nm b { font-size: 10px; }
+.rings .pt { grid-column: 2; font-size: 10px; }
+@media (max-width: 900px) { .rings { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .result { grid-template-columns: minmax(0, 1fr); width: auto; left: 8px; right: 8px; top: 8px; bottom: 8px; transform: none; max-height: none; padding: 16px 14px; }
+  .result .res-left, .result .res-right { min-width: 0; }
+  .eq-box small { white-space: normal; }
+}

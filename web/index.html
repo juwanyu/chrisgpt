@@ -34,10 +34,10 @@
     </div>
   </nav>
 
-  <div class="board-modal hidden" id="board-modal" role="dialog" aria-label="Today's leaderboard">
+  <div class="board-modal hidden" id="board-modal" role="dialog" aria-label="Leaderboard">
     <div class="card board-card">
       <button class="x" id="board-close" aria-label="Close">✕</button>
-      <div class="kicker">TODAY'S TOP SCORES</div>
+      <div class="kicker">TOP SCORES</div>
       <ol class="lb" id="board-list"></ol>
       <p class="board-note" id="board-note"></p>
     </div>
@@ -47,7 +47,7 @@
     <!-- HUD -->
     <header class="hud">
       <div class="panel hud-box">
-        <div class="cap" id="day-label">DAILY</div>
+        <div class="cap" id="day-label">GAME</div>
         <div class="big" id="lec-title">Loading…</div>
       </div>
       <div class="hud-mid">
@@ -89,7 +89,7 @@
 
       <!-- start card -->
       <section class="card start" id="start-card">
-        <div class="kicker" id="start-kicker">CS109 · DAILY</div>
+        <div class="kicker" id="start-kicker">CS109 · RANDOM CLIPS</div>
         <h1>Finish Chris's sentence.</h1>
         <p>Chris stops mid-sentence. <em>Type his next word.</em></p>
         <p class="start-sub">The less ChrisGPT saw it coming, the more it's worth.</p>
@@ -116,37 +116,37 @@
         <h1>Pick a lecture.</h1>
         <p>7 blanks, each a key CS109 term, at the real moments Chris said it. Quizzing yourself beats re-reading.</p>
         <ol class="picker-list" id="picker-list"></ol>
-        <button class="linkish" id="picker-close">← back to the daily challenge</button>
+        <button class="linkish" id="picker-close">← back to the game</button>
       </section>
 
       <!-- result card: your score, with ChrisGPT's guess for comparison -->
       <section class="card result hidden" id="result-card" aria-live="polite">
-        <div class="res-left">
-          <div class="verdict" id="verdict">—</div>
-          <div class="said">Chris said <b id="said-word">—</b></div>
-          <div class="duel">
-            <div class="side you" id="side-you">
-              <span class="who">YOUR GUESS</span><b class="gw" id="you-word">—</b>
-              <span class="tier" id="you-tier">MISS</span><span class="why" id="you-why"></span>
-              <b class="pts" id="you-pts">0% close</b>
-            </div>
-            <div class="vs">×</div>
-            <div class="side val" id="side-val">
-              <span class="who">WORD VALUE</span><b class="gw" id="val-pts">0 pts</b>
-              <span class="why" id="val-why"></span>
-              <span class="why" id="val-bot"></span>
-            </div>
+        <div class="res-top">
+          <div class="res-head">
+            <div class="verdict" id="verdict">—</div>
+            <div class="said">Chris said <b id="said-word">—</b></div>
           </div>
-          <div class="sec-title">HOW CLOSE YOU WERE · BEST RULE COUNTS</div>
-          <ol class="rules" id="rules"></ol>
-          <div class="formula" id="formula"></div>
-          <div class="lock-note" id="lock-note"></div>
+          <div class="eq">
+            <div class="eq-box" id="eq-close"><span class="k">HOW CLOSE</span><b id="eq-close-v">0%</b><small id="eq-close-s"></small></div>
+            <span class="eq-op">×</span>
+            <div class="eq-box val" id="eq-val"><span class="k">WORD VALUE</span><b id="eq-val-v">0</b><small id="eq-val-s"></small></div>
+            <span class="eq-op">=</span>
+            <div class="eq-box pts" id="eq-pts"><span class="k">POINTS</span><b id="eq-pts-v">+0</b><small id="eq-pts-s"></small></div>
+          </div>
+        </div>
+        <div class="res-left">
+          <div class="sec-title" id="target-title">HOW CLOSE WAS YOUR GUESS?</div>
+          <div class="target-wrap">
+            <div class="target" id="target"></div>
+            <ol class="rings" id="rules"></ol>
+          </div>
+          <p class="mean-note" id="mean-note"></p>
         </div>
         <div class="res-right">
-          <div class="sec-title" id="mean-title">WORDS CHRIS USES LIKE THIS ONE</div>
-          <ol class="bars mean" id="mean-bars"></ol>
-          <p class="mean-note" id="mean-note"></p>
-          <div class="sec-title">CHRISGPT'S PREDICTION · MADE BEFORE THE REVEAL</div>
+          <div class="sec-title" id="curve-title">WHY THE WORD IS WORTH THIS MUCH</div>
+          <div class="curve" id="curve"></div>
+          <p class="curve-note" id="curve-note"></p>
+          <div class="sec-title">CHRISGPT'S PREDICTION · LOCKED IN BEFORE THE REVEAL</div>
           <ol class="bars" id="bars"></ol>
           <details class="how"><summary>How ChrisGPT computed its prediction</summary><ol class="work" id="work"></ol></details>
           <div class="result-actions">
@@ -177,7 +177,7 @@
   <section class="endscreen hidden" id="endscreen">
     <div class="end-wrap">
       <div class="end-left panel">
-        <div class="cap" id="end-day">DAILY</div>
+        <div class="cap" id="end-day">GAME</div>
         <div class="end-total"><i class="coin"></i><span id="end-score">0</span></div>
         <div class="end-vs" id="end-vs"></div>
         <div class="grid-title">EVERY ROUND · YOUR POINTS OUT OF WHAT THE WORD WAS WORTH</div>
@@ -192,14 +192,14 @@
       </div>
       <div class="end-right panel">
         <div class="lb-head">
-          <div class="cap">TODAY'S TOP SCORES</div>
+          <div class="cap">TOP SCORES</div>
           <div class="lb-count" id="lb-count"></div>
         </div>
         <form class="lb-form" id="lb-form" autocomplete="off">
           <input id="lb-name" maxlength="16" placeholder="your name" aria-label="Your name for the leaderboard" />
           <button class="btn primary" id="lb-submit" type="submit">POST SCORE ▶</button>
         </form>
-        <div class="lb-note" id="lb-note">Play as many games as you like. Your best score today counts.</div>
+        <div class="lb-note" id="lb-note">Play as many games as you like. Your best score counts.</div>
         <ol class="lb" id="lb"></ol>
         <div class="how">
           <div class="cap">HOW CHRISGPT WORKS</div>
