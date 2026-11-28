@@ -1,0 +1,33 @@
+import { readFileSync } from "node:fs";
+import { scoreGuess, sameFamily, MULT } from "../web/js/scoring.js";
+const root = new URL("../web/", import.meta.url);
+const idx = JSON.parse(readFileSync(new URL("days/index.json", root)));
+const day = JSON.parse(readFileSync(new URL(`days/${idx.days.at(-1)}.json`, root)));
+let fails = 0;
+const check = (ok, msg) => { if (!ok) { fails++; console.log("FAIL", msg); } };
+const FILLER = ["the", "and", "of", "a", "is", "to", "that"];
+const fill = Object.fromEntries(FILLER.map((g) => [g, 0]));
+for (const id of day.rounds) {
+  const r = JSON.parse(readFileSync(new URL(`rounds/${id}.json`, root)));
+  const m = MULT[r.tier];
+  for (const g of [r.answer.display, r.answer.display.toUpperCase() + "!", " " + r.answer.norm + ". "])
+    check(scoreGuess(g, r).tier === "exact" && scoreGuess(g, r).points === 100 * m, `${id} exact '${g}'`);
+  check(scoreGuess("asdfgh", r).points === 0, `${id} gibberish`);
+  check(scoreGuess("", r).points === 0, `${id} empty`);
+  const s = scoreGuess("", r);
+  check(["you", "bot", "tie"].includes(s.winner), `${id} winner`);
+  for (const g of FILLER) fill[g] += scoreGuess(g, r).points / m;
+  const bot = s.bot;
+  console.log(`${id} ${r.tier.padEnd(10)} ans=${r.answer.norm.padEnd(12)} bot=${bot.word.padEnd(12)} ${bot.tier.padEnd(9)} | ` +
+    FILLER.map((g) => `${g}:${scoreGuess(g, r).tier[0]}`).join(" "));
+}
+for (const g of FILLER) check(fill[g] / day.rounds.length <= 15, `'${g}' every round averages ${(fill[g] / day.rounds.length).toFixed(1)} base`);
+for (const [a, b, want] of [["variable", "variables", true], ["calculate", "calculation", true], ["probability", "probabilities", true],
+  ["expected", "expectation", true], ["the", "then", false], ["out", "over", false], ["same", "sample", false], ["prob", "probability", false]])
+  check(sameFamily(a, b) === want, `sameFamily(${a}, ${b}) should be ${want}`);
+const fake = { tier: "EASY", answer: { norm: "zero", display: "zero" },
+  model: { top: [{ w: "0", p: 0.5 }], ranked: [["0", 0.5, 0.01], ["zero", 0.1, 0.01]], p_unseen: 1e-6, p_answer: 0.1 } };
+check(scoreGuess("0", fake).tier === "exact", "'0' = 'zero'");
+check(scoreGuess("Zero", fake).bot.tier === "exact", "bot '0' = 'zero'");
+console.log(fails ? `${fails} FAILURES` : "all checks passed");
+process.exit(fails ? 1 : 0);

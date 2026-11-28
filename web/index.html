@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChrisGPT · Finish Chris's sentence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 8 8%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%228%22 height=%228%22 fill=%22%238c1515%22/%3E%3Crect x=%222%22 y=%222%22 width=%224%22 height=%221%22 fill=%22%23ffd34e%22/%3E%3Crect x=%222%22 y=%223%22 width=%221%22 height=%223%22 fill=%22%23ffd34e%22/%3E%3Crect x=%222%22 y=%225%22 width=%224%22 height=%221%22 fill=%22%23ffd34e%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- boot / loading screen -->
+  <section class="boot" id="boot" aria-label="Loading ChrisGPT">
+    <div class="boot-inner">
+      <div class="boot-kicker">STANFORD CS109 · PROBABILITY CHALLENGE</div>
+      <h1 class="boot-logo" id="boot-logo" aria-label="ChrisGPT"></h1>
+      <div class="boot-tag">Finish Chris's sentence.</div>
+      <div class="boot-bar"><i id="boot-fill"></i></div>
+      <div class="boot-status" id="boot-status">LOADING LECTURES…</div>
+    </div>
+    <div class="boot-credit">made by <b>Justin Yu</b> · justinyu@stanford.edu</div>
+  </section>
+
+  <div class="app">
+    <!-- HUD -->
+    <header class="hud">
+      <div class="panel hud-box">
+        <div class="cap" id="day-label">DAILY</div>
+        <div class="big" id="lec-title">Loading…</div>
+      </div>
+      <div class="hud-mid">
+        <div class="logo">CHRIS<span>GPT</span></div>
+        <div class="pips" id="pips"></div>
+        <div class="pip-label" id="pip-label">7 ROUNDS · EASY → IMPOSSIBLE</div>
+      </div>
+      <div class="panel hud-box right">
+        <div class="cap">SCORE</div>
+        <div class="big score"><i class="coin"></i><span id="score">0</span></div>
+        <div class="record" id="record">vs ChrisGPT <b>0–0</b></div>
+      </div>
+    </header>
+
+    <!-- World -->
+    <main class="stage" id="stage">
+      <canvas id="world" width="384" height="176" aria-hidden="true"></canvas>
+      <div class="screen" id="screen">
+        <video id="clip" playsinline preload="auto"></video>
+        <video id="reveal" class="hidden" playsinline preload="auto"></video>
+        <div class="screen-glare"></div>
+        <div class="rec" id="rec"><b></b>LIVE · HEWLETT 200</div>
+      </div>
+      <div class="cam-wrap hidden" id="cam-wrap">
+        <video id="cam" muted playsinline preload="auto"></video>
+        <video id="cam-reveal" class="hidden" muted playsinline preload="auto"></video>
+        <span class="cam-tag"><b></b>CHRIS CAM</span>
+      </div>
+      <div class="laser hidden" id="laser"></div>
+      <div class="wipe" id="wipe"></div>
+
+      <!-- round intro banner -->
+      <div class="banner hidden" id="banner">
+        <div class="banner-round" id="banner-round">ROUND 1</div>
+        <div class="banner-tier" id="banner-tier">EASY</div>
+        <div class="banner-place" id="banner-place">MAIN QUAD</div>
+        <div class="banner-sub" id="banner-sub">×1 points</div>
+      </div>
+
+      <!-- start card -->
+      <section class="card start" id="start-card">
+        <div class="kicker" id="start-kicker">STANFORD CS109 · DAILY</div>
+        <h1>Finish Chris's sentence.</h1>
+        <p>The clip stops right before a word. Type it before time runs out.<br />ChrisGPT guesses too. Beat it.</p>
+        <div class="ladder">
+          <span class="t-easy">EASY<small>8s · ×1</small></span><span class="t-medium">MEDIUM<small>6s · ×2</small></span>
+          <span class="t-hard">HARD<small>3s · ×3</small></span><span class="t-impossible">IMPOSSIBLE<small>2s · ×5</small></span>
+        </div>
+        <div class="quiz" id="quiz-pre" data-phase="pre">
+          <div class="quiz-q">Quick question first: how does ChatGPT write its answers?</div>
+          <div class="quiz-opts">
+            <button data-a="understands">It understands, like a person</button>
+            <button data-a="predicts">It predicts the next word</button>
+            <button data-a="searches">It looks things up online</button>
+            <button data-a="unsure">Not sure</button>
+          </div>
+        </div>
+        <div class="tiers-legend"><b class="g">EXACT 100</b><b class="y">SO CLOSE 60</b><b class="bl">PLAUSIBLE 25</b><b class="r">MISS 0</b></div>
+        <button class="btn primary" id="start-btn">▶ PRESS START</button>
+      </section>
+
+      <!-- result card: you vs ChrisGPT -->
+      <section class="card result hidden" id="result-card" aria-live="polite">
+        <div class="res-left">
+          <div class="verdict" id="verdict">—</div>
+          <div class="said">Chris said <b id="said-word">—</b></div>
+          <div class="duel">
+            <div class="side you" id="side-you">
+              <span class="who">YOU</span><b class="gw" id="you-word">—</b>
+              <span class="tier" id="you-tier">MISS</span><span class="why" id="you-why"></span>
+              <b class="pts" id="you-pts">+0</b>
+            </div>
+            <div class="vs">VS</div>
+            <div class="side bot" id="side-bot">
+              <span class="who">CHRISGPT 🤖</span><b class="gw" id="bot-word">—</b>
+              <span class="tier" id="bot-tier">MISS</span><span class="why" id="bot-why"></span>
+              <b class="pts" id="bot-pts">+0</b>
+            </div>
+          </div>
+          <div class="formula" id="formula"></div>
+          <div class="lock-note" id="lock-note"></div>
+        </div>
+        <div class="res-right">
+          <div class="sec-title">CHRISGPT'S TOP 5 FOR THIS BLANK</div>
+          <ol class="bars" id="bars"></ol>
+          <div class="sec-title">HOW IT GUESSED</div>
+          <ol class="work" id="work"></ol>
+          <div class="result-actions">
+            <button class="btn" id="hear-btn">⟲ HEAR IT</button>
+            <button class="btn primary" id="next-btn">NEXT ROUND ▶</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Caption + input -->
+    <section class="caption-bar panel" id="caption-bar">
+      <div class="speaker"><i class="dot" id="talk-dot"></i>CHRIS</div>
+      <p class="caption" id="caption"></p>
+    </section>
+
+    <footer class="controls" id="controls">
+      <div class="timer panel" id="timer" aria-live="off">
+        <b id="timer-n">7</b>
+        <span class="timer-bar"><i id="timer-fill"></i></span>
+      </div>
+      <div class="status" id="status">Press start to begin.</div>
+      <button class="btn primary" id="submit-btn" disabled>LOCK IT IN ▶</button>
+    </footer>
+  </div>
+
+  <!-- End screen -->
+  <section class="endscreen hidden" id="endscreen">
+    <div class="end-wrap">
+      <div class="end-left panel">
+        <div class="cap" id="end-day">DAILY</div>
+        <div class="end-total"><i class="coin"></i><span id="end-score">0</span></div>
+        <div class="end-vs" id="end-vs"></div>
+        <div class="stats" id="stats"></div>
+        <div class="grid-title">ROUND BY ROUND · YOU vs CHRISGPT</div>
+        <ol class="round-strip" id="round-strip"></ol>
+        <div class="quiz" id="quiz-post" data-phase="post">
+          <div class="quiz-q">Now that you've played: how does ChatGPT write its answers?</div>
+          <div class="quiz-opts">
+            <button data-a="understands">It understands, like a person</button>
+            <button data-a="predicts">It predicts the next word</button>
+            <button data-a="searches">It looks things up online</button>
+            <button data-a="unsure">Not sure</button>
+          </div>
+          <div class="quiz-stats" id="quiz-stats"></div>
+        </div>
+        <div class="end-actions">
+          <button class="btn" id="share-btn">⧉ COPY RESULTS</button>
+          <button class="btn" id="again-btn">⟲ PLAY AGAIN</button>
+        </div>
+      </div>
+      <div class="end-right panel">
+        <div class="lb-head">
+          <div class="cap">TODAY'S LEADERBOARD</div>
+          <div class="lb-count" id="lb-count"></div>
+        </div>
+        <form class="lb-form" id="lb-form" autocomplete="off">
+          <input id="lb-name" maxlength="16" placeholder="your name" aria-label="Your name for the leaderboard" />
+          <button class="btn primary" id="lb-submit" type="submit">POST SCORE ▶</button>
+        </form>
+        <div class="lb-note" id="lb-note">Only your first game each day counts.</div>
+        <ol class="lb" id="lb"></ol>
+        <div class="how">
+          <div class="cap">HOW CHRISGPT WORKS</div>
+          <p id="how-text"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <button class="mute" id="mute" aria-label="Mute sound effects" title="Sound on/off">🔊</button>
+  <div class="toast hidden" id="toast"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

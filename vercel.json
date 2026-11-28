@@ -1,0 +1,9 @@
+{
+  "buildCommand": "",
+  "outputDirectory": "web",
+  "cleanUrls": true,
+  "headers": [
+    { "source": "/media/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(days|rounds)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] }
+  ]
+}

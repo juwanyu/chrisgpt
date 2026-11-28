@@ -1,0 +1,7 @@
+# raw lecture material stays local (transcripts, audio, frames, screenshots, play logs)
+data/
+results/*.png
+__pycache__/
+*.pyc
+.DS_Store
+.vercel
