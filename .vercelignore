@@ -1,0 +1,7 @@
+data/
+analysis/
+scripts/
+tests/
+supabase/
+*.py
+.env*
