@@ -132,6 +132,7 @@ const EXPR = {
   sad:       { brow: "sad", eyes: "down", mouth: "frown" },
   reading:   { brow: "flat", eyes: "down", mouth: "closed" },
   smug:      { brow: "oneR", eyes: "lid", mouth: "smirk" },
+  shock:     { brow: "flat", raise: 2, eyes: "wide", mouth: "drop" },
 };
 
 /**
@@ -265,7 +266,8 @@ function drawHead(p, f, v, dx, dy, o) {
   }
 
   // ---- brows ----
-  const r = (e.raise || 0) + (o.emph ? 1 : 0);
+  const pop = o.blink ? 0 : (o.pop || 0);
+  const r = (e.raise || 0) + (o.emph ? 1 : 0) + Math.round(clamp(pop, 0, 1.4) * 2);
   const by = 6 - r;
   const lb = 8 + f, rb = 13 + f;
   const twoEyes = v !== "side";
@@ -282,6 +284,7 @@ function drawHead(p, f, v, dx, dy, o) {
   const look = (e.look || 0) + (o.look || 0);
   const eyeX = [9 + f + look, 13 + f + look].filter((_, i) => twoEyes || i === 1);
   for (const ex of eyeX) {
+    if (pop > 0.22) { p("k", X(ex), Y(7), 2, 1); continue; } // sockets; the eyeballs are drawn last, on top
     if (o.blink) { p("skinSh", X(ex), Y(7), 2, 1); continue; }
     switch (e.eyes) {
       case "wide":   p("eye", X(ex), Y(6), 2, 2); p("white", X(ex), Y(6), 1, 1); break;
@@ -309,7 +312,7 @@ function drawHead(p, f, v, dx, dy, o) {
 
   // ---- mouth (inside the beard) ----
   let m = e.mouth;
-  if (o.mouthOpen) m = m === "smile" || m === "grin" ? "grinOpen" : m === "oh" ? "oh" : "open";
+  if (o.mouthOpen && m !== "drop") m = m === "smile" || m === "grin" ? "grinOpen" : m === "oh" ? "oh" : o.mouthOpen === 2 ? "wide" : "open";
   const x0 = 10 + f;
   switch (m) {
     case "open":     p("mouth", X(x0), Y(12), 4, 2); p("teeth", X(x0 + 1), Y(12), 2, 1); break;
@@ -317,6 +320,8 @@ function drawHead(p, f, v, dx, dy, o) {
     case "grin":     p("mouth", X(x0 - 1), Y(12), 6, 2); p("teeth", X(x0), Y(12), 4, 1); break;
     case "grinOpen": p("mouth", X(x0 - 1), Y(12), 6, 3); p("teeth", X(x0), Y(12), 4, 1); p("tongue", X(x0 + 1), Y(14), 2, 1); break;
     case "oh":       p("mouth", X(x0 + 1), Y(12), 2, 2); break;
+    case "wide":     p("mouth", X(x0), Y(12), 4, 3); p("teeth", X(x0), Y(12), 4, 1); p("tongue", X(x0 + 1), Y(14), 2, 1); break;
+    case "drop":     p("k", X(x0 - 1), Y(12), 6, 6); p("mouth", X(x0), Y(12), 4, 5); p("teeth", X(x0), Y(12), 4, 1); p("tongue", X(x0 + 1), Y(15), 2, 2); break;
     case "frown":    p("mouth", X(x0 + 1), Y(12), 2, 1); p("mouth", X(x0), Y(13), 1, 1); p("mouth", X(x0 + 3), Y(13), 1, 1); break;
     case "smirk":    p("mouth", X(x0), Y(12), 3, 1); p("mouth", X(x0 + 3), Y(11), 1, 1); break;
     case "purse":    p("beardDk", X(x0 + 1), Y(12), 3, 1); p("mouth", X(x0 + 2), Y(12), 1, 1); break;
@@ -335,6 +340,23 @@ function drawHead(p, f, v, dx, dy, o) {
       p("#9fc3e0", X(ex + 1), Y(7), 1, 1);
     }
     if (!twoEyes) p("k", X(16), Y(7), 2, 1);
+  }
+
+  // ---- cartoon eye-pop: eyeballs spring out of the sockets on stalks ----
+  if (pop > 0.22) {
+    const n = pop > 0.75 ? 4 : 3, rise = Math.round(clamp(pop, 0, 1.6) * 3.2);
+    const jx = o.jit ? (o.jit & 1 ? 1 : 0) : 0, jy = o.jit ? (o.jit & 2 ? 1 : 0) : 0;
+    const cs = eyeX.map((ex, i) => ({ x: ex + 1 + (twoEyes ? (i ? 1 : -1) * (pop > 1 ? 1 : 0) : 0), y: 7 - rise }));
+    if (rise >= 2) for (const c of cs) { p("k", X(c.x - 1), Y(c.y), 3, rise + 1); p("#e98b8b", X(c.x), Y(c.y), 1, rise + 1); }
+    for (const c of cs) { const x = c.x - (n >> 1), y = c.y - (n >> 1); p("k", X(x - 1), Y(y), n + 2, n); p("k", X(x), Y(y - 1), n, n + 2); }
+    for (const c of cs) {
+      const x = c.x - (n >> 1), y = c.y - (n >> 1);
+      p("white", X(x), Y(y), n, n);
+      if (pop > 1.05) { p("#e05050", X(x), Y(y + n - 1), 1, 1); p("#e05050", X(x + n - 1), Y(y), 1, 1); } // bloodshot
+      const ps = pop > 1.05 ? 1 : 2; // tiny pupils = full panic
+      const lk = clamp(Math.round(look), -1, 1);
+      p("eye", X(c.x - (ps >> 1) + lk + jx), Y(c.y - (ps >> 1) + jy), ps, ps);
+    }
   }
 }
 
@@ -1076,7 +1098,11 @@ const UPPER = [
 const WALKABLE = new Set(["explain", "count", "chop", "pocket", "chin", "airquote", "thumbs", "wag", "swing", "palms", "emphasize", "rub"]);
 const STILL_UPPER = new Set(["stick", "laser", "sip", "scratch"]);          // these keep his feet planted
 const HEADS = [["aud", 3], ["slide", 2], ["tilt", 1.4], ["nod", 1.1], ["brows", 0.9], ["smile", 1.1], ["squint", 0.7]];
-const SPECIALS = ["spin", "hop", "peek", "glasses", "trip", "wave", "you", "watch", "local", "local"];
+const SPECIALS = ["spin", "hop", "peek", "glasses", "trip", "wave", "you", "watch", "local", "local", "eyepop", "bigjump", "doubletake", "eyepop"];
+// gesture families the facecam energy pushes toward (big) or away from (calm)
+const BIG = new Set(["emphasize", "bigidea", "chop", "palms", "shrug", "explain", "count", "wag", "thumbs"]);
+const CALM = new Set(["pocket", "hips", "sip", "chin", "scratch", "rub", "stick", "laser", "swing"]);
+const HIGH = new Set(["bigidea", "airquote", "wag", "scratch", "thumbs", "count"]);
 const EXPR_POOL = {
   explain: ["explain", "happy", "excited", "explain"], count: ["explain", "excited"], chop: ["explain", "smug", "excited"],
   pocket: ["explain", "smug", "happy"], chin: ["thinking", "explain"], airquote: ["smug", "happy"], thumbs: ["happy", "excited"],
@@ -1113,7 +1139,13 @@ export function makeScene(canvas, opts = {}) {
     stick: 0, stickTip: null, laser: null, look: 0,
     micro: { ph1: rnd(0, 6), ph2: rnd(0, 6), glance: 0, glanceT: 120 },
     block: null, coins: [], sparks: [], t: 0,
+    pop: 0, popV: 0, sy: 1, syV: 0, jit: 0,           // eye-pop spring, squash & stretch spring
+    mim: null, energy: 0, lastSpike: -999, lastFollow: -999,
+    frozen: false, freezeReq: false, fz: null, thawT: 0, urgency: 0,
   };
+  // jumps stretch on take-off and squash on landing
+  function jumpUp(v) { state.vy = -v; state.jump = -0.01; state.sy = 1.1 + v * 0.035; state.syV = 0; }
+  function popEyes(k = 0.8) { state.popV += k; }
 
   // ------------------------------------------------ turning through in-between views
   function turnTo(view, facing) {
@@ -1133,7 +1165,7 @@ export function makeScene(canvas, opts = {}) {
   // ------------------------------------------------ talk layers
   const moving = () => !!(state.low && state.low.tx != null && Math.abs(state.low.tx - state.chrisX) > 0.5);
 
-  function newLower(force) {
+  function newLower(force, toX) {
     const s = state;
     let type = force || wpick(LOWER, s.lowRecent);
     if (!force && s.beat && STILL_UPPER.has(s.beat.type)) type = wpick([["stand", 2.6], ["shift", 2], ["rock", 0.6], ["lean", 0.5]], s.lowRecent);
@@ -1146,6 +1178,7 @@ export function makeScene(canvas, opts = {}) {
       L.tx = clamp(tx, PACE_MIN, PACE_MAX);
     }
     if (type === "toScreen") { L.tx = rnd(130, PACE_NEAR); L.speed = rnd(0.35, 0.65); }
+    if (toX != null) { L.tx = clamp(toX, PACE_MIN, PACE_NEAR); L.speed = rnd(0.55, 0.85); }
     if (type === "lean") { L.dur = Math.floor(rnd(90, 170)); turnTo("q", 1); }
     if (L.tx != null) turnTo("q", L.tx > s.chrisX ? 1 : -1);
     s.lowRecent = [type, ...s.lowRecent].slice(0, 2);
@@ -1157,7 +1190,12 @@ export function makeScene(canvas, opts = {}) {
     let list = UPPER.filter(([n]) => !moving() || WALKABLE.has(n));
     if (s.chrisX < 100) list = list.filter(([n]) => n !== "stick");
     list = list.map(([n, w]) => [n, (n === "stick" && s.lastPointer === "laser") || (n === "laser" && s.lastPointer === "stick") ? w * 1.5 : w]);
-    startBeat(wpick(list, s.recent.slice(0, 4)));
+    if (s.mim) { // copy the real Chris: animated when he's animated, calm when he's calm, hands up when his are
+      const e = s.energy, hi = s.mim.hi || 0;
+      list = list.map(([n, w]) => [n, w * (BIG.has(n) ? 0.4 + e * 2.6 : CALM.has(n) ? 1.7 - e * 1.4 : 1) * (HIGH.has(n) && hi > 0.45 && e > 0.3 ? 2.2 : 1)]);
+    }
+    startBeat(wpick(list, s.recent.slice(0, 5)));
+    if (s.beat.type !== "count" && s.beat.type !== "sip") s.beat.dur = Math.floor(s.beat.dur * (1.15 - s.energy * 0.5));
   }
 
   function startBeat(type, arg) {
@@ -1210,8 +1248,8 @@ export function makeScene(canvas, opts = {}) {
   // rare moments (one roughly every 10-20 s, the same one at most once a minute)
   function maybeSpecial() {
     const s = state;
-    if (s.special || s.t - s.lastSpecialT < 300 || s.t % 60 !== 0 || Math.random() > 0.075) return;
-    const opts = SPECIALS.filter((n) => s.t - (s.specialLast[n] ?? -1e9) > 3600);
+    if (s.special || s.t - s.lastSpecialT < 240 || s.t % 60 !== 0 || Math.random() > 0.1 + s.energy * 0.12) return;
+    const opts = SPECIALS.filter((n) => s.t - (s.specialLast[n] ?? -1e9) > 1500);
     if (opts.length) startSpecial(pick(opts));
   }
   function startSpecial(type) {
@@ -1229,6 +1267,9 @@ export function makeScene(canvas, opts = {}) {
       case "wave": X.dur = 90; X.dir = pick([-1, 1]); turnTo("q", X.dir); break;
       case "you": X.dur = 76; turnTo("front", s.facing); break;
       case "watch": X.dur = 90; turnTo("front", s.facing); break;
+      case "eyepop": X.dur = 84; turnTo("front", s.facing); break;
+      case "bigjump": X.dur = 78; turnTo("front", s.facing); break;
+      case "doubletake": X.dur = 100; turnTo("q", 1); break;
       case "local_quad": {
         const pg = (A.pigeons || []).filter((q) => !q.fly).sort((a, b) => Math.abs(a.x - s.chrisX) - Math.abs(b.x - s.chrisX))[0];
         X.tx = clamp(pg ? pg.x - 20 : s.chrisX - 24, PACE_MIN - 20, PACE_MAX); X.dur = 110; turnTo("q", X.tx > s.chrisX ? 1 : -1); break;
@@ -1300,9 +1341,31 @@ export function makeScene(canvas, opts = {}) {
     if (h.t >= h.dur) s.head = null;
   }
 
+  // ---- mimic the facecam: energy, sudden movements, and where he's standing
+  function followCam() {
+    const s = state, m = s.mim;
+    if (!m) { s.energy *= 0.98; return; }
+    s.energy += (m.energy - s.energy) * 0.12;
+    if (s.special) return;
+    if (m.spike && s.t - s.lastSpike > 70) {
+      s.lastSpike = s.t; s.emphT = 12;
+      const r = Math.random();
+      if (r < 0.12 && s.t - s.lastSpecialT > 240) startSpecial(pick(["eyepop", "bigjump", "doubletake"]));
+      else if (r < 0.4) { popEyes(0.75); s.jit = 8; }
+      else if (r < 0.62 && s.jump === 0) jumpUp(1.7);
+      else if (!moving()) startBeat(pick(m.hi > 0.45 ? ["bigidea", "wag", "airquote"] : ["emphasize", "chop", "palms", "shrug"]));
+    }
+    // he walked across the room on camera: walk there too
+    if (m.energy > 0.3 && s.t - s.lastFollow > 150 && !moving()) {
+      const tx = clamp(89 + (m.cx - 0.5) * 190, PACE_MIN, PACE_NEAR);
+      if (Math.abs(tx - s.chrisX) > 22) { s.lastFollow = s.t; newLower("walk", tx); }
+    }
+  }
+
   function talkTargets() {
     const s = state;
     const T = { L: REST.L, R: REST.R, lean: 0, headDx: 0, headDy: 0, expr: "explain", legs: "stand", laser: false, stick: false, remote: false };
+    followCam();
     maybeSpecial();
     if (s.special) { specialPose(T); return T; }
     lowerPose(T);
@@ -1311,6 +1374,7 @@ export function makeScene(canvas, opts = {}) {
     headPose(T);
     const b = s.beat;
     if (b.t >= b.dur && !turning()) { s.stick = 0; pickBeat(); }
+    if (s.jit > 0) { T.jit = s.t; s.jit--; }
     return T;
   }
 
@@ -1494,8 +1558,38 @@ export function makeScene(canvas, opts = {}) {
         T.L = [-1, 21]; T.R = [24, 21]; T.expr = "excited"; T.legs = u % 18 < 9 ? "stepA" : "stepB";
         break;
       }
+      case "eyepop": { // something on the slide shocks him: eyes spring out, jaw drops, little jump, shakes it off
+        if (u < 8) { T.L = [5, 25]; T.R = [18, 25]; T.expr = "thinking"; T.look = 1; T.squat = u > 3; }
+        else if (u < 52) {
+          if (u === 8) { popEyes(1.1); jumpUp(2.2); s.emphT = 16; }
+          T.pop = 1.25; T.expr = "shock"; T.L = [-2, 15 + (u % 4 < 2 ? 0 : 2)]; T.R = [25, 15 + (u % 4 < 2 ? 2 : 0)];
+          T.lean = u % 6 < 3 ? -1 : 1; T.jit = u;
+        } else { T.L = [4, 27]; T.R = [19, 27]; T.headDx = Math.floor(u / 3) % 2 ? 1 : -1; T.expr = u < 66 ? "surprised" : "happy"; }
+        break;
+      }
+      case "bigjump": { // crouch, launch with arms up, land in a squash
+        if (u < 12) { T.squat = true; T.L = [-1, 30]; T.R = [24, 30]; T.expr = "smug"; T.headDy = 1; }
+        else {
+          if (u === 12) { jumpUp(4.3); popEyes(0.6); }
+          const air = s.jump < -1;
+          T.L = air ? [0, 3] : [1, 20]; T.R = air ? [23, 3] : [22, 20]; T.legs = air ? "hop" : "stand";
+          T.expr = air ? "excited" : "happy"; T.pop = air && s.vy < 0 ? 0.6 : 0;
+          if (!air && u > 20 && X.landed == null) { X.landed = u; s.emphT = 14; }
+        }
+        break;
+      }
+      case "doubletake": { // glance at the slide, back at you, then WHIPS back with eyes out
+        if (u < 22) { T.L = [5, 26]; T.R = [19, 26]; T.expr = "explain"; T.look = 1; T.headDx = 1; }
+        else if (u < 34) { s.view = "front"; T.L = [4, 27]; T.R = [19, 27]; T.expr = "neutral"; }
+        else if (u < 74) {
+          s.view = "q"; s.facing = 1;
+          if (u === 34) { popEyes(1.2); jumpUp(1.8); }
+          T.pop = 1.15; T.expr = "shock"; T.L = [2, 20]; T.R = [24, 12]; T.headDx = 2; T.jit = u; T.lean = 1;
+        } else { s.view = "front"; T.L = [3, 25]; T.R = [20, 25]; T.expr = "smug"; }
+        break;
+      }
       case "hop": {
-        if (u === 4) { s.vy = -2.7; s.jump = -0.01; }
+        if (u === 4) jumpUp(2.7);
         T.L = [1, 7]; T.R = [22, 7]; T.expr = "excited";
         if (u === 6) s.emphT = 14;
         break;
@@ -1585,10 +1679,12 @@ export function makeScene(canvas, opts = {}) {
       case "cheer":
         T.R = [21 + Math.sin(t / 5) * 1.5, 4]; T.L = [2 - Math.sin(t / 5) * 1.5, 4];
         T.expr = Math.floor(t / 36) % 2 ? "happy" : "excited";
+        if (t < 40) T.pop = 0.8;
         break;
       case "sad":
-        T.R = [16, 29]; T.L = [8, 29]; T.headDy = 1;
-        T.expr = t < 22 ? "surprised" : "sad";
+        T.R = [16, 29]; T.L = [8, 29]; T.headDy = t < 34 ? 0 : 1;
+        T.expr = t < 34 ? "shock" : "sad";
+        if (t < 34) { T.pop = 1.3; T.jit = t; T.L = [-1, 18]; T.R = [24, 18]; }
         T.slump = t >= 22; T.sweat = t >= 22;
         if (t > 120 && Math.floor(t / 80) % 2) { T.R = [15, 1]; T.handOverFace = "arm"; } // rubs the back of his head
         break;
@@ -1608,7 +1704,7 @@ export function makeScene(canvas, opts = {}) {
   function bump(points) {
     const bx = Math.round(state.chrisX) + 16;
     state.block = { x: bx, y: 46, dy: -10, flash: 0, life: 170 };
-    setTimeout(() => { state.vy = -3.1; state.jump = -0.01; }, 120);
+    setTimeout(() => { jumpUp(3.4); popEyes(0.9); }, 120);
     setTimeout(() => {
       if (!state.block) return;
       state.block.dy = -4; state.block.flash = 18;
@@ -1626,10 +1722,113 @@ export function makeScene(canvas, opts = {}) {
   }
   setLocation("quad");
 
+  function springs(T) {
+    const s = state;
+    s.popV += ((T.pop || 0) - s.pop) * 0.28; s.popV *= 0.74; s.pop += s.popV;        // boing
+    s.syV += ((T.squat ? 0.84 : 1) - s.sy) * 0.32; s.syV *= 0.68; s.sy += s.syV;       // squash/stretch
+    if (s.jump < -2 && s.vy < -1) s.sy = Math.max(s.sy, 1.06);
+  }
+  // draw the sprite buffer with squash & stretch, anchored at his feet
+  function blitChris(target, img, ox, oy) {
+    const sy = clamp(state.sy, 0.7, 1.3), sx = 1 + (1 - sy) * 0.9;
+    if (Math.abs(sy - 1) < 0.02) { target.drawImage(img, ox, oy); return; }
+    const footY = oy + (LH + MY) * S, midX = ox + OFF_W / 2;
+    const dw = Math.round(OFF_W * sx), dh = Math.round(OFF_H * sy);
+    target.drawImage(img, Math.round(midX - dw / 2), Math.round(footY - (LH + MY) * S * sy), dw, dh);
+  }
+
+  // ------------------------------------------------ TIME FREEZE
+  // freeze(true): the world snaps to an icy duotone and stops dead. Only Chris keeps his colour,
+  // stuck mid-gesture, and after a beat his eyes start darting around (he's trapped in it too);
+  // as the guess timer runs out (state.urgency 1-2) they pop out and he sweats.
+  const RAMP = ["#060b1e", "#122142", "#223f70", "#3f6ba4", "#76a7d8", "#b7dcf6", "#eaf8ff"].map(hex2rgb);
+  const BAYER = [0, 0.5, 0.75, 0.25];
+  function duotone(src) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d"); x.drawImage(src, 0, 0);
+    const img = x.getImageData(0, 0, W, H), d = img.data;
+    for (let i = 0, px = 0; i < d.length; i += 4, px++) {
+      if (!d[i + 3]) continue;
+      const l = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
+      const k = clamp(Math.floor((l * 1.15 + (BAYER[(px % W & 1) + ((px / W | 0) & 1) * 2] - 0.4) * 0.16) * RAMP.length), 0, RAMP.length - 1);
+      [d[i], d[i + 1], d[i + 2]] = RAMP[k];
+    }
+    x.putImageData(img, 0, 0);
+    return c;
+  }
+  const snapBack = document.createElement("canvas"); snapBack.width = W; snapBack.height = H;
+  const snapFront = document.createElement("canvas"); snapFront.width = W; snapFront.height = H;
+  const aura = document.createElement("canvas"); aura.width = OFF_W; aura.height = OFF_H;
+  const auraCtx = aura.getContext("2d");
+
+  function frozenFrame() {
+    const s = state, z = s.fz; z.t++;
+    const u = z.t;
+    ctx.drawImage(z.back, 0, 0);
+    // dust hanging in the air, barely drifting
+    for (const m of z.motes) {
+      m.x += m.vx; m.y += m.vy;
+      rect(ctx, (u + m.ph) % 50 < 25 ? "#eaf8ff" : "#76a7d8", m.x, m.y, m.s, m.s);
+    }
+    // Chris: same pose, but the face is alive
+    const a = { ...z.args, hands: z.hands };
+    const T = { pop: 0, squat: false };
+    if (u > 36) {
+      const k = Math.floor((u - 36) / 22);
+      a.look = [1, -1, 0, 1, -1, -1, 1, 0][k % 8];
+      a.blink = (u - 36) % 97 < 5;
+      a.expr = s.urgency ? "shock" : ["thinking", "surprised", "thinking", "smug"][Math.floor(u / 90) % 4];
+      a.mouthOpen = s.urgency ? 1 : 0;
+    }
+    if (s.urgency) {
+      T.pop = s.urgency > 1 ? 1.35 : 1.05; a.jit = u; a.sweat = u % 14 < 10;
+      if (u % (s.urgency > 1 ? 12 : 26) === 0) popEyes(0.5);
+    }
+    s.popV += (T.pop - s.pop) * 0.28; s.popV *= 0.74; s.pop += s.popV;
+    a.pop = s.pop;
+    octx.clearRect(0, 0, OFF_W, OFF_H);
+    drawChris(octx, a);
+    // pale glow around him so he reads as the one coloured thing in a frozen world
+    auraCtx.globalCompositeOperation = "source-over"; auraCtx.clearRect(0, 0, OFF_W, OFF_H);
+    auraCtx.drawImage(off, 0, 0); auraCtx.globalCompositeOperation = "source-in";
+    auraCtx.fillStyle = "#bfeaff"; auraCtx.fillRect(0, 0, OFF_W, OFF_H);
+    ctx.globalAlpha = 0.35 + 0.2 * Math.sin(u / 9);
+    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) ctx.drawImage(aura, z.ox + dx, z.oy + dy);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(off, z.ox, z.oy);
+    ctx.drawImage(z.front, 0, 0);
+    // the freeze shockwave rolling out from his head
+    if (u < 30) {
+      const r = u * 11, cx0 = z.ox + OFF_W / 2, cy0 = z.oy + (MY + 8) * S;
+      ctx.globalAlpha = 1 - u / 30;
+      for (let i = 0; i < 90; i++) { const th = (i / 90) * Math.PI * 2; rect(ctx, "#eaf8ff", cx0 + Math.cos(th) * r, cy0 + Math.sin(th) * r * 0.75, 3, 3); }
+      ctx.globalAlpha = 1;
+    }
+    if (u < 6) { ctx.globalAlpha = (6 - u) / 6; rect(ctx, "#ffffff", 0, 0, W, H); ctx.globalAlpha = 1; }
+    // a slow scan line and the odd glitch tear, like a paused tape
+    const sy = (u * 1.5) % (H + 40) - 20; rect(ctx, "rgba(234,248,255,0.12)", 0, sy, W, 2);
+    if (u % 113 < 3 || (s.urgency > 1 && u % 19 < 2)) {
+      const ty = (u * 37) % (H - 12), th = 4 + (u % 7);
+      ctx.drawImage(canvas, 0, ty, W, th, (u % 2 ? 3 : -3), ty, W, th);
+    }
+  }
+  function freeze(on) {
+    const s = state;
+    if (on) { if (!s.frozen) s.freezeReq = true; return; }
+    if (!s.frozen && !s.freezeReq) return;
+    s.frozen = false; s.freezeReq = false; s.fz = null; s.thawT = 14; s.urgency = 0;
+    // the ice shatters: shards fly off everywhere
+    for (let i = 0; i < 46; i++) {
+      const a = Math.random() * Math.PI * 2, v = rnd(1.2, 4);
+      s.sparks.push({ x: rnd(20, W - 20), y: rnd(10, H - 20), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, life: 18 + Math.random() * 16, col: pick(["#eaf8ff", "#b7dcf6", "#76a7d8"]) });
+    }
+  }
+
   // ------------------------------------------------ frame loop
   function frame() {
     const s = state;
     s.t++;
+    if (s.frozen) { frozenFrame(); requestAnimationFrame(frame); return; }
     const loc = LOCATIONS[s.location];
     if (s.mood !== s.prevMood) {
       s.moodT = 0; s.prevMood = s.mood; s.walkV = 0;
@@ -1639,8 +1838,11 @@ export function makeScene(canvas, opts = {}) {
     }
     s.moodT++;
 
-    if (s.jump < 0 || s.vy < 0) { s.vy += 0.22; s.jump += s.vy; if (s.jump >= 0) { s.jump = 0; s.vy = 0; } }
-    if (s.mood === "cheer" && s.jump === 0 && s.vy === 0 && --s.hopT <= 0) { s.vy = -2.2; s.jump = -0.01; s.hopT = 34; }
+    if (s.jump < 0 || s.vy < 0) {
+      s.vy += 0.22; s.jump += s.vy;
+      if (s.jump >= 0) { if (s.vy > 1.4) { s.sy = Math.max(0.72, 1 - s.vy * 0.07); s.syV = 0; } s.jump = 0; s.vy = 0; }
+    }
+    if (s.mood === "cheer" && s.jump === 0 && s.vy === 0 && --s.hopT <= 0) { jumpUp(s.moodT < 60 ? 3.2 : 2.2); s.hopT = 30; }
     if (--s.nextBlink <= 0) { s.blinkT = 7; s.nextBlink = 150 + Math.floor(Math.random() * 150); if (Math.random() < 0.2) s.nextBlink = 18; }
     if (s.blinkT > 0) s.blinkT--;
     if (s.viewQueue.length && ++s.viewT >= 5) { const nv = s.viewQueue.shift(); s.view = nv.view; s.facing = nv.facing; s.viewT = 0; }
@@ -1667,6 +1869,7 @@ export function makeScene(canvas, opts = {}) {
     }
     s.lean += (T.lean - s.lean) * 0.2; s.headDx += (T.headDx - s.headDx) * 0.3; s.headDy += (T.headDy - s.headDy) * 0.4;
     if (!T.stick) s.stick = Math.max(0, s.stick - 0.15);
+    springs(T);
 
     // ---------- draw world ----------
     ctx.drawImage(bgCache[s.location], 0, 0);
@@ -1681,6 +1884,7 @@ export function makeScene(canvas, opts = {}) {
       else if (b.life > 12 || b.life % 4 < 2) pBlock(ctx, b.x, Math.round(b.y + b.dy), b.flash > 0);
     }
 
+    const capturing = s.freezeReq;
     // ---------- Chris ----------
     const cx = Math.round(s.chrisX), cy = GROUND - LH * S + Math.round(s.jump) + Math.round(T.bob || 0);
     const flip = s.view !== "front" && s.facing < 0;
@@ -1690,17 +1894,20 @@ export function makeScene(canvas, opts = {}) {
     else if (loc.shadow === "noon") { rect(ctx, "#00000040", cx + 14, GROUND - 1, 20, 2); }
     else { const sh = s.jump < -6 ? 16 : 24; rect(ctx, "#00000033", cx + 24 - sh / 2, GROUND - 1, sh, 2); }
 
+    if (capturing) { const b = snapBack.getContext("2d"); b.clearRect(0, 0, W, H); b.drawImage(canvas, 0, 0); }
     octx.clearRect(0, 0, OFF_W, OFF_H);
-    const rig = drawChris(octx, {
+    const rigArgs = {
       view: s.view, flip, legs, expr: T.expr, mouthOpen: s.mood === "talk" && s.mouthOpen,
       blink: s.blinkT > 0, emph: s.emphT > 0, lean: Math.round(s.lean), headDx: Math.round(s.headDx), headDy: Math.round(s.headDy),
       hands: s.hands, slump: T.slump, sweat: T.sweat && Math.floor(s.t / 20) % 3 !== 0, remote: T.remote,
       handOverFace: T.handOverFace, look: T.look || 0, mug: T.mug, steam: T.steam, fingers: T.fingers,
       outfit: s.outfit, glassesPos: s.glassesPos, thumb: T.thumb, pointYou: T.pointYou, watch: T.watch,
-    });
+      pop: s.pop, jit: T.jit,
+    };
+    const rig = drawChris(octx, rigArgs);
     if (loc.tint) { octx.globalCompositeOperation = "source-atop"; octx.fillStyle = loc.tint; octx.fillRect(0, 0, OFF_W, OFF_H); octx.globalCompositeOperation = "source-over"; }
     const ox = cx - MX * S, oy = cy - MY * S;
-    ctx.drawImage(off, ox, oy);
+    blitChris(ctx, off, ox, oy);
 
     const hlx = flip ? LW - rig.hand.x : rig.hand.x;
     const hand = { x: ox + (hlx + MX) * S, y: oy + (rig.hand.y + MY) * S };
@@ -1726,7 +1933,18 @@ export function makeScene(canvas, opts = {}) {
     }
     if (s.mood === "think") thought(ctx, cx + 36, cy - 4);
 
-    ambientFront(ctx, A, s.location, s.t, s);
+    if (capturing) {
+      const f = snapFront.getContext("2d"); f.clearRect(0, 0, W, H);
+      ambientFront(f, A, s.location, s.t, s); ctx.drawImage(snapFront, 0, 0);
+      const R = rng(s.t);
+      s.fz = {
+        t: 0, ox, oy, args: { ...rigArgs, mouthOpen: rigArgs.mouthOpen ? 2 : 0 },
+        hands: { L: { ...s.hands.L }, R: { ...s.hands.R } },
+        back: duotone(snapBack), front: duotone(snapFront),
+        motes: Array.from({ length: 46 }, () => ({ x: R() * W, y: R() * GROUND, vx: (R() - 0.5) * 0.03, vy: (R() - 0.5) * 0.02, ph: R() * 50 | 0, s: R() < 0.2 ? 2 : 1 })),
+      };
+      s.freezeReq = false; s.frozen = true; s.pop = 0; s.popV = 0;
+    } else ambientFront(ctx, A, s.location, s.t, s);
 
     for (const c of s.coins) {
       c.y += c.vy; c.vy = Math.min(c.vy + 0.05, 0); c.life--;
@@ -1743,9 +1961,10 @@ export function makeScene(canvas, opts = {}) {
     s.coins = s.coins.filter((c) => c.life > 0);
     for (const p of s.sparks) {
       p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life--;
-      rect(ctx, p.life % 6 < 3 ? "#ffffff" : "#ffd34e", Math.round(p.x), Math.round(p.y), 2, 2);
+      rect(ctx, p.col ? p.col : p.life % 6 < 3 ? "#ffffff" : "#ffd34e", Math.round(p.x), Math.round(p.y), p.col ? 3 : 2, p.col ? 3 : 2);
     }
     s.sparks = s.sparks.filter((p) => p.life > 0);
+    if (s.thawT > 0) { ctx.globalAlpha = s.thawT / 14 * 0.7; rect(ctx, "#eaf8ff", 0, 0, W, H); ctx.globalAlpha = 1; s.thawT--; }
 
     requestAnimationFrame(frame);
   }
@@ -1754,7 +1973,8 @@ export function makeScene(canvas, opts = {}) {
   // match the real Chris's clothes from the lecture camera: { shirt, pattern: solid|plaid|polo, pants, glasses }
   function setOutfit(o = {}) { state.outfit = makeOutfit(o); }
   const api = {
-    state, bump, setLocation, setOutfit,
+    state, bump, setLocation, setOutfit, freeze,
+    mimic: (m) => { state.mim = m; },
     _beat: (type, arg) => {
       state.mood = "talk"; state.prevMood = "talk"; state.special = null;
       if (SPECIALS.includes(type) || type.startsWith("local")) startSpecial(type);
