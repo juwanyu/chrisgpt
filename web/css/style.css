@@ -183,6 +183,8 @@ button, input { font-family: inherit; }
 .verdict.g { color: var(--green); } .verdict.y { color: var(--amber); } .verdict.r { color: var(--red); }
 .said { font-size: 19px; color: var(--soft); margin: 10px 0 12px; }
 .said b { color: var(--green); font-weight: 700; }
+.concept { font-size: 16px; line-height: 1.35; color: var(--soft); margin: 6px 0 4px; max-width: 46ch; padding: 6px 10px; border-left: 3px solid var(--gold); background: rgba(0,0,0,.25); }
+.concept .k { display: block; font: 700 11px/1.4 var(--pixel); letter-spacing: 1px; color: var(--gold); margin-bottom: 2px; }
 .ledger { display: grid; gap: 2px; font-size: 16px; }
 .ledger .row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; white-space: nowrap; border-bottom: 2px dashed #2b3354; opacity: 0; animation: in .2s steps(2) forwards; }
 .ledger .row span { color: var(--muted); }

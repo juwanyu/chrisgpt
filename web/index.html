@@ -91,7 +91,8 @@
       <section class="card start" id="start-card">
         <div class="kicker hidden" id="start-kicker"></div>
         <h1>Finish Chris's sentence.</h1>
-        <p class="start-sub hidden"></p>
+        <p id="start-line">Chris stops right before a CS109 term. <em>Type the term.</em> Each round you hear less.</p>
+        <p class="start-sub">Beat ChrisGPT: the less it saw your word coming, the more points you get.</p>
         <button class="btn primary play-big" id="start-btn">▶ PLAY</button>
       </section>
 
@@ -118,6 +119,7 @@
           <div class="res-head">
             <div class="verdict" id="verdict">—</div>
             <div class="said">Chris said <b id="said-word">—</b></div>
+            <div class="concept hidden" id="concept"></div>
           </div>
           <div class="eq">
             <div class="eq-box" id="eq-close"><span class="k">HOW CLOSE</span><b id="eq-close-v">0%</b><small id="eq-close-s"></small></div>

@@ -15,7 +15,6 @@ const PLACES = [
   ["hewlett", "HEWLETT 200 · 3 PM"], ["dish", "THE DISH · 5 PM"], ["memchu", "MEMORIAL CHURCH · SUNSET"],
   ["night", "HOOVER TOWER · MIDNIGHT"],
 ];
-const CONTEXT_S = { EASY: 8, MEDIUM: 6, HARD: 3, IMPOSSIBLE: 2 };
 const GUESS_S = 10; // seconds to type your guess once the clip stops
 const tierLetter = { EASY: "E", MEDIUM: "M", HARD: "H", IMPOSSIBLE: "!" };
 
@@ -166,9 +165,9 @@ async function load() {
     $("start-kicker").textContent = `STUDY MODE · LECTURE ${lec.num}: ${lec.title.toUpperCase()}`;
     document.querySelector("#start-card h1").textContent = "Fill in the key terms.";
     $("start-kicker").classList.remove("hidden");
-    $("start-card").querySelector("h1").insertAdjacentHTML("afterend", `<p>7 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them.</p>`);
+    $("start-line").innerHTML = `7 terms from <b>${esc(lec.title)}</b>, at the real moments Chris said them.`;
     const sub = document.querySelector("#start-card .start-sub");
-    sub.textContent = "First letter shown. ChrisGPT plays too."; sub.classList.remove("hidden");
+    sub.textContent = "First letter shown. ChrisGPT plays too.";
     $("nav-play").classList.remove("on"); $("study-open").classList.add("on");
   } else {
     $("day-label").textContent = `GAME #${gameNo}`;
@@ -189,10 +188,14 @@ function renderHud() {
   $("record").innerHTML = k ? `out-guessed 🤖 <b>${k}×</b>` : "rarer words pay more";
 }
 
+const hideTopic = (r) => !STUDY && (r.tier === "HARD" || r.tier === "IMPOSSIBLE");
+const lecName = (r) => `Lecture ${r.lecture.num} · ${r.lecture.title}`;
+
 function setRound(i) {
   idx = i;
   const r = rounds[i];
-  $("lec-title").textContent = `Lecture ${r.lecture.num} · ${r.lecture.title}`;
+  // on HARD/IMPOSSIBLE the lecture topic would be a big hint, so it stays hidden until the reveal
+  $("lec-title").textContent = hideTopic(r) ? "Lecture ?? · topic hidden" : lecName(r);
   video.src = r.clip; video.load();
   reveal.src = r.reveal; reveal.load();
   reveal.classList.add("hidden"); video.classList.remove("hidden");
@@ -232,11 +235,11 @@ async function introThenPlay(fromRound) {
     const t = $("banner-tier");
     t.textContent = r.tier; t.className = "banner-tier t-" + r.tier.toLowerCase();
     $("banner-place").textContent = placeName;
-    $("banner-sub").textContent = `~${CONTEXT_S[r.tier]} seconds of Chris · worth up to ${wordValue(r)} pts`;
+    $("banner-sub").textContent = `${r.words.length} words of Chris · worth up to ${wordValue(r)} pts`;
     b.classList.remove("hidden"); b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
     scene.state.mood = "intro";
   });
-  statusEl.innerHTML = `Lecture ${r.lecture.num}: ${esc(r.lecture.title)}`;
+  statusEl.innerHTML = hideTopic(r) ? "No lecture title this round: just a few words of Chris." : `Lecture ${r.lecture.num}: ${esc(r.lecture.title)}`;
   sfx.blank();
   setTimeout(() => { b.classList.add("hidden"); play(); }, 1700);
 }
@@ -547,10 +550,14 @@ function renderPrediction(res, r) {
 }
 
 function showResult(res, r) {
+  $("lec-title").textContent = lecName(r);
   const v = $("verdict");
   v.textContent = res.points > 0 ? `+${fmtInt(res.points)} POINTS` : "NO POINTS";
   v.className = "verdict " + TIERS[res.tier].cls;
   $("said-word").textContent = `“${r.answer.display}”`;
+  const cpt = $("concept");
+  cpt.classList.toggle("hidden", !r.concept);
+  if (r.concept) cpt.innerHTML = `<span class="k">CS109 CONCEPT</span> ${esc(r.concept.define)}`;
   renderEquation(res, r);
   renderTarget(res, r);
   renderCurve(res, r);
