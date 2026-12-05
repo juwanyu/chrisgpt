@@ -814,3 +814,4 @@ button, input { font-family: inherit; }
   .result .res-left, .result .res-right { min-width: 0; }
   .eq-box small { white-space: normal; }
 }
+.lb li.gap { display: block; background: none; text-align: center; color: var(--muted); padding: 0; font-size: 14px; }

@@ -1,0 +1,233 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[letterpaper,margin=0.6in,columnsep=0.22in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,hyperref,enumitem,caption,subcaption}
+\usepackage[T1]{fontenc}
+\renewcommand{\topfraction}{.85}\renewcommand{\dbltopfraction}{.85}\renewcommand{\textfraction}{.1}\setcounter{dbltopnumber}{3}
+\hypersetup{hidelinks}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\captionsetup[sub]{font=small,skip=2pt}
+\setlist{nosep,leftmargin=1.1em}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.0ex \@plus .3ex}{-1em}{\normalfont\normalsize\bfseries}}
+\renewcommand\section{\@startsection{section}{1}{\z@}{-2.2ex \@plus -.5ex}{1.0ex}{\normalfont\large\bfseries}}
+\makeatother
+\newcommand{\todo}[1]{\textit{[#1]}}
+
+\title{\vspace{-1.4em}\textbf{ChrisGPT: Can You Out-Guess a Language Model\\Built Only From CS109?}}
+\author{Justin Yu \quad\textperiodcentered\quad CS109 Probability Challenge, Fall 2026 \quad\textperiodcentered\quad \url{https://www.chrisgpt.fun}}
+\date{\vspace{-2.4em}}
+
+\begin{document}
+\twocolumn[{\maketitle\vspace{-.4em}
+\begin{center}\begin{minipage}{\textwidth}\centering\captionsetup{type=figure}
+\begin{subfigure}[t]{.555\textwidth}\centering\vspace{0pt}
+\includegraphics[width=\linewidth]{figs/fig1_blank.png}
+\caption{A round. The clip of Lecture 21 stops at ``\dots we're going to try to take the \underline{\hspace{2.5em}}''.}
+\end{subfigure}\hfill
+\begin{minipage}[t]{.43\textwidth}\vspace{0pt}
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/reveal_scene.png}
+\caption{The reveal. I typed \emph{probability}; Chris said \emph{independent}.}
+\end{subfigure}\\[3pt]
+\begin{subfigure}{\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/fig1_reveal.png}
+\caption{Result card for ``\dots 1 minus the probability of \underline{\hspace{2em}}'' (Lecture 4).}
+\end{subfigure}
+\end{minipage}
+\caption{Playing ChrisGPT at \url{chrisgpt.fun}. Pixel Chris wears the shirt the real Chris wore that day, and the real camera feed is in the corner.}
+\label{fig:game}
+\end{minipage}\end{center}\vspace{.5em}}]
+
+\section{Motivation}
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[b]{.40\textwidth}\centering
+\includegraphics[width=\linewidth]{figs/lab_hero.png}
+\caption{How it works: ChrisGPT next to the chatbots it's a tiny version of.}
+\end{subfigure}\hspace{.04\textwidth}
+\begin{subfigure}[b]{.42\textwidth}\centering
+\includegraphics[width=\linewidth]{figs/lab_rewind.png}
+\caption{Surprise map, Lecture 18. Peaks line up with new terms (\emph{entropy}, \emph{surprise}).}
+\end{subfigure}
+\caption{The rest of the site.}
+\label{fig:site}
+\end{figure*}
+At its core, every large language model (ChatGPT, Claude, all of them) is just really good at guessing the next word. It reads everything so far, predicts what comes next, and repeats.
+
+I wanted to combine that with a game I love, Krillion. In Krillion you win by guessing the niche word, the one nobody else would think of. I flipped it. In ChrisGPT you're trying to guess the \emph{most likely} word, the one Chris would actually say next, which is exactly the game a language model plays all day.
+
+So the question was: if I build a language model using only what we learned in CS109, and train it only on Chris's lectures, can you out-guess it?
+
+\section{The website}
+The site has four tabs.
+\paragraph{Play.} Every visit draws a fresh game of four rounds, one per tier, each from a different lecture, avoiding rounds you've seen recently. Every hidden word is a CS109 term. My first version blanked random words like ``the''; now answers come from a 98-term CS109 glossary minus 28 words too everyday to test (``probability'', ``random''), leaving 70 concepts; Whisper must be at least 70\% confident in the word, and no term repeats more than three times per tier. The tier controls how much of Chris you hear before the cut: 16--26 words on Easy, 9--13 on Medium, 5--7 on Hard, and 3--4 on Impossible, under two seconds of Chris. On Hard and Impossible the lecture title is hidden too. ChrisGPT locks in its guess, then you get 10 seconds to type yours. ChrisGPT isn't your opponent, though. It's the judge: your points are how close you got times how surprised ChrisGPT was by Chris's real word (Section~\ref{sec:score}). Words it saw coming are cheap, and words only someone who sat in that lecture would get pay the most. If you land closer than ChrisGPT's own guess, you get a trophy for out-guessing it, and you compete with other players on the leaderboard.
+
+\paragraph{The reveal.} The video plays on through the real word (Figure~\ref{fig:game}b), and the result card shows the work: the score as closeness $\times$ value, a bullseye showing how close your guess landed, ChrisGPT's top five with probabilities and where your guess ranked (Figure~\ref{fig:game}c), and the actual counts behind its prediction (``heard \emph{of total} 42 times, then \emph{probability} 28 times''). It also shows the term's CS109 definition. The end screen shows your total out of the most you could have scored, and an ``are you a robot?'' chart that places your guesses, ChrisGPT's (always its \#1) and Chris's real word on ChrisGPT's ranked list. Across the 186 rounds, Chris's real word is typically only ChrisGPT's \#9 choice.
+
+\paragraph{Study for the final.} The final is December 9th. Pick any of the 23 lectures and play seven rounds on its key terms, with the first letter and length as a hint, because testing yourself beats rereading~\cite{roediger}. It's also a randomized experiment. Each lecture has ten terms; you practice a random seven, the other three are held out, and a recall quiz at the end (given a definition, pick the term) compares the two. Since practice is assigned at random, the difference is a causal effect of practicing. Data collection just started, so I don't have results yet.
+
+\paragraph{How it works.} This page (Figure~\ref{fig:site}) puts ChrisGPT next to ChatGPT, Claude, Gemini and Llama, walks through the math below, and has a surprise map for every lecture (Section~\ref{sec:cool}).
+
+
+\section{The data}
+With Chris's okay, I took 23 lecture recordings (Lectures 3--14 and 16--26; I couldn't get 15). I used Whisper, a pretrained speech-to-text model, to turn them into 298{,}286 words with timestamps, so every round can cut the video at the exact start of the hidden word. Whisper is the only pretrained thing in the project, and it never guesses. To keep it fair, the model that plays a round never trained on that part of the lecture (10-fold cross-validation by chunk), so it only knows the words in the clip, same as you. The model below is plain Python with no ML libraries.
+
+\section{The model}
+\paragraph{Version one is just counting.}
+Look at the last three words $h$, find every time Chris said them, and count what came next. If $c(h,w)$ is how many times $w$ followed $h$, the next word is a draw from a multinomial, and maximizing $\prod_w \theta_w^{c(h,w)}$ with $\sum_w \theta_w = 1$ (Appendix A) gives the MLE:
+\begin{equation}
+\hat P(w \mid h) = \frac{c(h,w)}{c(h)}.
+\end{equation}
+The problem is new phrases. If Chris never said those exact three words, every word gets probability 0. The model thinks the sentence is impossible, and the surprise $-\log_2 0$ is infinite.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/pairs.png}
+\IfFileExists{figs/sketches/1.jpg}{\\[5pt]\begin{subfigure}{\textwidth}\centering
+\includegraphics[height=3.2cm]{figs/sketches/1.jpg}\IfFileExists{figs/sketches/2.jpg}{\,\includegraphics[height=3.2cm]{figs/sketches/2.jpg}}{}\IfFileExists{figs/sketches/3.jpg}{\,\includegraphics[height=3.2cm]{figs/sketches/3.jpg}}{}
+\caption{Early sketches.}\end{subfigure}}{}
+\caption{The real Chris on the lecture camera, next to my pixel Chris in the outfit the game measured from that lecture (Lectures 4, 5, 7 and 9).}
+\label{fig:chars}
+\end{figure*}
+\paragraph{The fix is the Beta prior.}
+In Lecture 14 we added imaginary counts before seeing data. With two outcomes that's a Beta prior. With thousands of possible words it's the Dirichlet, $p(\theta) \propto \prod_w \theta_w^{a_w-1}$, which is the Beta generalized. I set the imaginary counts from a shorter context $h'$ (drop the oldest word): $a_w = \alpha P(w \mid h')$. The posterior is another Dirichlet with $a_w + c(h,w)$, so the posterior predictive is
+\begin{equation}
+P(w \mid h) = \frac{c(h,w) + \alpha\, P(w \mid h')}{c(h) + \alpha}.
+\label{eq:post}
+\end{equation}
+It's literally the Beta update with more words. If the model has never heard ``law of total'', it borrows from what usually follows ``of total''. I stack this from one word of context up to three.
+
+\paragraph{How big should $\alpha$ be? It depends on the phrase.}
+Eq.~\ref{eq:post} is a weighted average of the counts and the shorter context:
+\begin{equation}
+P(w \mid h) = \lambda_h \frac{c(h,w)}{c(h)} + (1-\lambda_h)\, P(w \mid h'),\quad \lambda_h = \frac{c(h)}{c(h)+\alpha}.
+\end{equation}
+After ``law of total'', Chris has only ever said 3 different words, so we should trust the counts. After ``the'' he has said 1{,}506 different words, so we should lean on the prior. Witten-Bell smoothing~\cite{wb} does exactly this: $\alpha(h) = \beta\, T(h)$, where $T(h)$ is the number of distinct words seen after $h$. I fit $\beta$ by maximum likelihood on 10\% of sentences held out from training and got $\beta = 4$. Table~\ref{tab:worked} runs one real prediction through every step.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrcc}
+\toprule
+context $h$ & $c(h)$ & $T(h)$ & $c(h,w)$ & $\lambda_h$ & $P(w\mid h)$\\
+\midrule
+(none) & 298{,}286 & 5{,}731 & 1{,}979 & -- & .007\\
+total & 121 & 40 & 37 & .43 & .135\\
+of total & 42 & 3 & 28 & .78 & .549\\
+law of total & 42 & 3 & 28 & .78 & \textbf{.640}\\
+\bottomrule
+\end{tabular}
+\caption{Predicting \emph{probability} after ``the law of total''. Each row uses the row above as its prior, e.g.\ $.78 \times \tfrac{28}{42} + .22 \times .549 = .640$. For contrast, ``talk about the'' has $T = 22$ after only 29 uses, so $\lambda = .25$ and it mostly trusts the shorter context.}
+\label{tab:worked}
+\end{table}
+
+\paragraph{Did it work?}
+I tested on 4 lectures the model never saw (53{,}170 words) using cross-entropy from the information theory lecture, $H = -\frac1N \sum_i \log_2 P(w_i \mid h_i)$ bits per word. Witten-Bell got 6.29 bits/word, a perplexity of $2^{6.29} = 79$. So at each word it's about as unsure as picking from 79 equally likely words, out of a vocabulary of 5{,}731. Over 2{,}000 bootstrap resamples of the test sentences, Witten-Bell beat every other version I tried every time (Appendix, Figure~\ref{fig:models}). With more lectures, the error falls along a power law, $L(N) = 23.0\,N^{-0.23} + 4.92$ (Appendix C). That's the same shape as the scaling laws for the giant LLMs~\cite{kaplan}, just a few billion times smaller.
+
+
+\section{Scoring is CS109 too}\label{sec:score}
+\paragraph{Rare words are worth more.}
+A word's surprise is $-\log_2 P(w \mid \text{clip})$, the number of times ChrisGPT's probability would have to be cut in half from certainty. A word is worth $10 + 10 \times \text{bits}$ points (capped at 120). In Figure~\ref{fig:game}c, \emph{complement} had $P = 0.13$, which is 2.9 bits, so it was worth 39. Tiers use the same scale. Over the 186 rounds, Chris's word averages 1.8 bits on Easy, 4.1 on Medium, 6.8 on Hard and 11.1 on Impossible, so a perfect guess is worth about 28, 51, 78 and 108 points.
+
+\paragraph{Close guesses get partial credit.}
+You get the word's value times a closeness: 100\% exact, 80\% for another form of the word, 25\% if it fits the sentence, and up to 70\% if it means something similar. To measure meaning I use pointwise mutual information from Lecture 2's independence idea:
+\begin{equation}
+\mathrm{PMI}(w,c) = \log_2 \frac{P(w,c)}{P(w)\,P(c)},
+\end{equation}
+where $P(w,c)$ is the chance that $c$ shows up within 3 words of $w$. If the two words were independent it would be 0. In Chris's lectures, PMI(\emph{bayes}, \emph{theorem}) is 8.4 bits, but PMI(\emph{the}, \emph{probability}) is only 1.5. Each word gets a vector of its positive PMIs, and two words are close if their vectors point the same way (cosine)~\cite{church}.
+
+\paragraph{You can't cheese it.}
+A guess only counts as ``fits the sentence'' if ChrisGPT ranks it top 10 \emph{and} the clip makes it at least twice as likely as usual, $P(w \mid \text{clip}) / P(w) \ge 2$. Otherwise you could type ``probability'' every round. Across all 640 rounds, spamming ``probability'' averages 12.7\% closeness. ChrisGPT averages 46.2\%.
+
+\section{The coolest finding}\label{sec:cool}
+Surprise should jump when Chris starts teaching something new. For each lecture, I trained a model on the other 22 and scored every word. The key terms are the words that most set the lecture apart (the biggest terms of $\mathrm{KL}(P_{\text{lecture}} \,\|\, P_{\text{rest}})$), and I compared surprise in the 20 seconds after each one first appears with the lecture's average.
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/surprise.pdf}
+\caption{Extra surprise (bits/word) in the 20 seconds after a lecture's key terms first come up, compared with that lecture's average. Black: significant on its own ($p < 0.05$, permutation test).}
+\label{fig:surprise}
+\end{figure}
+
+It went up in 22 of 23 lectures, by 0.44 bits/word on average (Figure~\ref{fig:surprise}). If there were no effect, each lecture would be a coin flip, $X \sim \text{Bin}(23, \tfrac12)$, and
+\[
+P(X \ge 22) = \frac{\binom{23}{22} + \binom{23}{23}}{2^{23}} = \frac{24}{8{,}388{,}608} \approx 2.9 \times 10^{-6}.
+\]
+Seven lectures are significant on their own by a permutation test against random 20-second windows, including Bayes, Random Variables, Inference and Information Theory. So the model's surprise is basically a map of where the new ideas are, and that's where you should rewind.
+
+
+
+\section{Designing Chris}
+\todo{Justin: 1--2 sentences on where the design started (your sketches) and what you kept from the real Chris.}
+He is a $24\times36$ pixel rig drawn entirely in code: two-bone jointed arms, three head angles (front, three-quarter, side) and swappable expressions, so he can point, wave and push up his glasses. He dresses for the day: the median shirt color from the lecture camera, with color variation telling plaid from solid (Figure~\ref{fig:chars}). He moves like him too: the real camera, shrunk to $32\times18$ and diffed frame to frame, drives his gestures. Rounds move across seven campus spots, the Quad to Hoover Tower at midnight (Figure~\ref{fig:more}).
+
+\section{What I learned}
+The math in this class isn't just homework; it's what's inside these models. ChrisGPT is ChatGPT's idea, small enough to see every count.
+
+\section{Use of AI}
+Claude (Anthropic) helped write the code, made the figures and layout, and drafted text I rewrote. Whisper did speech-to-text.
+
+
+\onecolumn
+\appendix
+\section*{Appendix}
+\paragraph{A. MLE of a multinomial.}
+$\ell(\theta) = \sum_w c(h,w)\log\theta_w$. With a Lagrange multiplier for $\sum_w\theta_w = 1$: $\partial_{\theta_w}[\ell - \lambda(\sum_v\theta_v - 1)] = c(h,w)/\theta_w - \lambda = 0$, so $\theta_w = c(h,w)/\lambda$, and summing over $w$ gives $\lambda = c(h)$.
+
+\paragraph{B. Dirichlet posterior and choosing one $\alpha$ by empirical Bayes.}
+Prior $\mathrm{Dir}(\alpha m)$ times the multinomial likelihood: $\prod_w \theta_w^{\alpha m_w - 1}\prod_w\theta_w^{c(h,w)} \propto \mathrm{Dir}(\alpha m + c(h,\cdot))$, whose mean is Eq.~\ref{eq:post}. Integrating out $\theta$ gives the Dirichlet-multinomial likelihood of the counts. I maximized it over $\alpha$ with golden-section search, one $\alpha$ per context length ($\alpha = 58, 56, 500$):
+\[\log p(c\mid\alpha)=\sum_h\Big[\ln\Gamma(\alpha)-\ln\Gamma(c(h)+\alpha)+\sum_w\big(\ln\Gamma(c(h,w)+\alpha m_w)-\ln\Gamma(\alpha m_w)\big)\Big].\]
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=.5\linewidth]{figs/models.pdf}
+\caption{Bits per word on 4 held-out lectures (lower is better), with 95\% bootstrap confidence intervals.}
+\label{fig:models}
+\end{figure}
+\begin{figure}[h]\centering
+\begin{subfigure}{.29\textwidth}\centering
+\includegraphics[width=\linewidth]{figs/gestures.png}
+\caption{Gestures.}
+\end{subfigure}\hfill
+\begin{subfigure}{.69\textwidth}\centering
+\includegraphics[width=\linewidth]{figs/scenes.png}
+\caption{Settings: Main Quad, Hewlett 200, the Dish, Hoover Tower at night.}
+\end{subfigure}
+\caption{More of pixel Chris: gestures and the Stanford settings the game rotates through.}\label{fig:more}
+\end{figure}
+
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}\toprule
+Model (train on 19 lectures, test on 4) & bits/word & 95\% CI & perplexity\\\midrule
+Unigram, Laplace & 8.336 & [8.303, 8.368] & 323\\
+4-gram, fixed mixture fit by EM ($\lambda = .22, .48, .27, .03$) & 6.437 & [6.380, 6.495] & 87\\
+4-gram Dirichlet, empirical-Bayes $\alpha$ & 6.572 & [6.510, 6.634] & 95\\
+4-gram Dirichlet, held-out $\alpha$ (128, 128, 32) & 6.523 & [6.462, 6.584] & 92\\
+4-gram Witten-Bell, $\alpha = \beta T(h)$, $\beta = 4$ & \textbf{6.294} & [6.235, 6.350] & \textbf{79}\\\bottomrule
+\end{tabular}
+\caption{Every model I tried (Figure~\ref{fig:models}).}
+\end{table}
+
+\paragraph{C. Scaling.}
+I trained on $k \in \{1,2,4,8,12,16,20\}$ random lectures, tested on 3 unseen ones, and repeated each size 4 times. For each $c$ on a grid I fit $\log(L - c) = \log a - b\log N$ by least squares and kept the best $c$. Result: $b = 0.23$ (95\% CI 0.13--0.30), and $c = 4.92$ bits/word (3.4--5.4), the part a 4-gram model can't get rid of.
+
+\begin{figure}[h]\centering
+\includegraphics[width=.45\linewidth]{figs/scaling.pdf}\hspace{1em}
+\includegraphics[width=.42\linewidth]{figs/round.pdf}
+\caption{Left: the scaling fit. Right: ChrisGPT's distribution for an Easy round in Lecture 20 (``\dots I mean, sorry, linear \underline{\hspace{2em}}''); \emph{regression} is its top pick at 20\%.}
+\end{figure}
+
+\paragraph{D. Caption accuracy (a negative result).}
+I lined up Panopto's automatic captions against the Whisper transcript (295{,}264 words). They agree on 90.4\% of all words and 97.8\% of the 10{,}202 times a CS109 term is said (worst: \emph{multinomial} 12.5\% wrong, \emph{Poisson} 12.3\%). That was good enough that a caption fixer wasn't worth building.
+
+{\small
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{wb} I.~Witten and T.~Bell. The zero-frequency problem. \emph{IEEE Trans.\ Inf.\ Theory}, 1991.
+\bibitem{church} K.~Church and P.~Hanks. Word association norms, mutual information, and lexicography. \emph{Comp.\ Ling.}, 1990.
+\bibitem{kaplan} J.~Kaplan et al. Scaling laws for neural language models. arXiv:2001.08361, 2020.
+\bibitem{roediger} H.~Roediger and J.~Karpicke. Test-enhanced learning. \emph{Psych.\ Science}, 2006.
+\end{thebibliography}}
+\end{document}

@@ -703,21 +703,34 @@ function showEnd() {
   loadBoard();
 }
 
+const lbRow = (e, i) => `
+    <li class="${e.you ? "you" : ""}"><span class="r">${e.rank ?? i + 1}</span>
+      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/${rounds.length} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`;
+
 function renderBoard(data, note) {
   const rows = (data?.entries || []).slice().sort((a, b) => b.score - a.score);
-  $("lb").innerHTML = rows.slice(0, 12).map((e, i) => `
-    <li class="${e.you ? "you" : ""}"><span class="r">${i + 1}</span>
-      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/${rounds.length} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("");
+  const me = rows.find((e) => e.you), top = rows.slice(0, 12);
+  // always show your own row, even when your best is below the top 12
+  $("lb").innerHTML = top.map(lbRow).join("") + (me && !top.includes(me) ? `<li class="gap">⋯</li>` + lbRow(me, rows.indexOf(me)) : "");
   $("lb-count").textContent = data ? `${data.total} player${data.total === 1 ? "" : "s"}` : "";
-  const mine = data?.entries?.some((e) => e.you);
-  $("lb-form").classList.toggle("hidden", !!mine || !!localStorage.getItem("chrisgpt.name"));
-  $("lb-note").textContent = note || (mine ? "You're on the board. Play another game to beat your best!" : "Play as many games as you like. Your best score counts.");
+  $("lb-form").classList.toggle("hidden", !!me);
+  $("lb-note").innerHTML = note || (me ? "You're on the board. Play another game to beat your best!" : "Play as many games as you like. Your best score counts.");
+}
+
+// what happened to THIS game: new high score, or your earlier best still stands
+function postedNote(data, name) {
+  const me = data?.entries?.find((e) => e.you);
+  if (!me) return `Posted as ${esc(name)}.`;
+  const rank = me.rank ?? data.entries.indexOf(me) + 1;
+  return total >= me.score
+    ? `<b>New high score!</b> Posted as ${esc(name)}, #${rank} of ${data.total}.`
+    : `This game: ${fmtInt(total)}. Your best (${fmtInt(me.score)}, #${rank}) still stands, and only your best counts.`;
 }
 
 async function loadBoard() {
   const saved = localStorage.getItem("chrisgpt.name");
   if (saved && !STUDY) { // returning player: post this game automatically (only your best game of the day counts)
-    try { renderBoard(await submitScore(BOARD, PLAYER, saved, total, results.filter((x) => x.tier === "exact").length, outguessed()), `Posted as ${saved}. Only your best game counts.`); return; }
+    try { const d = await submitScore(BOARD, PLAYER, saved, total, results.filter((x) => x.tier === "exact").length, outguessed()); renderBoard(d, postedNote(d, saved)); return; }
     catch {}
   }
   try { renderBoard(await getBoard(BOARD, PLAYER)); }
@@ -732,7 +745,7 @@ $("lb-form").addEventListener("submit", async (e) => {
   $("lb-submit").disabled = true;
   try {
     const exact = results.filter((x) => x.tier === "exact").length;
-    renderBoard(await submitScore(BOARD, PLAYER, name, total, exact, outguessed()), `Posted as ${name}. Play more games: only your best counts.`); sfx.coin();
+    const d = await submitScore(BOARD, PLAYER, name, total, exact, outguessed()); renderBoard(d, postedNote(d, name)); sfx.coin();
   } catch { $("lb-note").textContent = "Couldn't post your score. Try again?"; }
   $("lb-submit").disabled = false;
 });
@@ -767,8 +780,10 @@ $("board-open").addEventListener("click", async () => {
   $("board-list").innerHTML = "<li>Loading…</li>"; $("board-note").textContent = "";
   try {
     const data = await getBoard(BOARD, PLAYER);
-    $("board-list").innerHTML = (data.entries || []).slice(0, 15).map((e, i) => `<li class="${e.you ? "you" : ""}"><span class="r">${i + 1}</span>
-      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/4 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`).join("") || "<li>No scores yet. Be the first!</li>";
+    const all = data.entries || [], top = all.slice(0, 15), me = all.find((e) => e.you);
+    const row = (e, i) => `<li class="${e.you ? "you" : ""}"><span class="r">${e.rank ?? i + 1}</span>
+      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/4 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`;
+    $("board-list").innerHTML = (top.map(row).join("") + (me && !top.includes(me) ? `<li class="gap">⋯</li>` + row(me, all.indexOf(me)) : "")) || "<li>No scores yet. Be the first!</li>";
     $("board-note").textContent = `${data.total} player${data.total === 1 ? "" : "s"} · your best game counts`;
   } catch { $("board-list").innerHTML = "<li>Leaderboard is offline right now.</li>"; }
 });
