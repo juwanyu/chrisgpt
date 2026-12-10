@@ -705,7 +705,7 @@ function showEnd() {
 
 const lbRow = (e, i) => `
     <li class="${e.you ? "you" : ""}"><span class="r">${e.rank ?? i + 1}</span>
-      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/${rounds.length} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`;
+      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`;
 
 function renderBoard(data, note) {
   const rows = (data?.entries || []).slice().sort((a, b) => b.score - a.score);
@@ -782,7 +782,7 @@ $("board-open").addEventListener("click", async () => {
     const data = await getBoard(BOARD, PLAYER);
     const all = data.entries || [], top = all.slice(0, 15), me = all.find((e) => e.you);
     const row = (e, i) => `<li class="${e.you ? "you" : ""}"><span class="r">${e.rank ?? i + 1}</span>
-      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact}/4 exact</span><span class="sc">${fmtInt(e.score)}</span></li>`;
+      <span class="nm">${esc(e.name)}${e.you ? " (you)" : ""}</span><span class="x">${e.exact} exact</span><span class="sc">${fmtInt(e.score)}</span></li>`;
     $("board-list").innerHTML = (top.map(row).join("") + (me && !top.includes(me) ? `<li class="gap">⋯</li>` + row(me, all.indexOf(me)) : "")) || "<li>No scores yet. Be the first!</li>";
     $("board-note").textContent = `${data.total} player${data.total === 1 ? "" : "s"} · your best game counts`;
   } catch { $("board-list").innerHTML = "<li>Leaderboard is offline right now.</li>"; }
