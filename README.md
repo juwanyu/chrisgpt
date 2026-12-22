@@ -2,6 +2,8 @@
 
 **Guess what your professor says next, judged by a language model built only from his lectures.**
 
+🏆 **Runner-up, Stanford CS109 Probability Challenge (Fall 2026)**
+
 A pixel game for Stanford CS109 (Probability for Computer Scientists). A clip of Chris Gregg's lecture stops right before a CS109 term, you type the word, and ChrisGPT, a from-scratch n-gram model trained only on his 23 lectures, scores how surprising the real word was.
 
 **[▶ Play at chrisgpt.fun](https://www.chrisgpt.fun)** · **[Watch the video](https://youtu.be/BVPQBgRQL_A)** · **[Read the paper (PDF)](docs/ChrisGPT-paper.pdf)**
@@ -19,6 +21,19 @@ The clip cuts right before the word. ChrisGPT locks in its guess, then you get 1
 ![Result card: ChrisGPT's top pick, complement, was right at 13%](docs/img/fig1_reveal.jpg)
 
 Your score is **closeness × surprise**. A word is worth `10 + 10 × bits` points, where bits = −log₂ P(word | clip), so words the model saw coming are cheap and words only someone in the lecture would get pay the most. Partial credit for near-misses uses pointwise mutual information over Chris's own transcripts.
+
+## The data
+
+| | |
+| --- | --- |
+| Lectures | 23 recordings (Lectures 3–14, 16–26), used with Chris's permission |
+| Training text | **298,286 words**, transcribed with word-level timestamps |
+| Vocabulary | 5,731 distinct words |
+| Hidden words | 70 CS109 concepts (98-term glossary minus 28 everyday words), Whisper confidence ≥ 70% |
+| Rounds built | 640 (186 in the main game, the rest in study mode) |
+| Fairness | 10-fold cross-validation by lecture chunk: the model judging a round never trained on that part of the lecture |
+
+Whisper turns each lecture into words with timestamps so every round can cut the video at the exact start of the hidden word. It's used only for that; every prediction comes from the model below.
 
 ## The model
 
